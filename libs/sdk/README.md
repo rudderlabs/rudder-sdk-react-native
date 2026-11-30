@@ -71,7 +71,7 @@ CleverTap 2.0.0 is a major release: it needs iOS 15.0 or later. See its [upgrade
 Before you start:
 
 - If the app has its own pods (pods for your own native code, not React Native libraries), keep it on CocoaPods for now. `spm add --deintegrate` removes CocoaPods from the whole app, so those pods are no longer linked. On React Native 0.88.1 they can't be re-added next to SPM: after `pod install`, `npx react-native spm` stops with `… is CocoaPods-integrated`, so the fresh clone and CI step below fails.
-- Commit `ios/Podfile`, or save a copy of it. `spm add --deintegrate` removes the React Native lines from it, and you need the original to go back to CocoaPods.
+- Commit the `ios` folder, including `ios/Podfile` and the Xcode project. `spm add --deintegrate` removes the React Native lines from the Podfile, and you need the original to go back to CocoaPods. It also removes CocoaPods from the Xcode project before it asks about uncommitted project changes. If you decline that prompt, it stops with CocoaPods already removed: restore the `ios` folder from git and run `pod install`.
 
 To move your app from CocoaPods to SPM, run this from the app's root folder:
 
@@ -95,9 +95,10 @@ Xcode resolves the packages before any build step runs, so without this the buil
 - React Native's experimental remote SPM mode (`RN_SPM_REMOTE_URL`) isn't supported yet.
 - To go back to CocoaPods:
   1. Remove the `react-native spm` `postinstall` script from `package.json`, if you added one. Otherwise every `npm install` runs it, and on a CocoaPods app it fails with `… is CocoaPods-integrated`.
-  2. Run `npx react-native spm deinit`.
+  2. Run `npx react-native spm deinit`. If it says it kept `ReactNativeSPM/ReactNativeSPM.xcconfig` because one of your own `.xcconfig` files includes it, remove that `#include` and delete the `ios/ReactNativeSPM/` folder.
   3. Save a copy of the current `ios/Podfile`, or commit it. Then restore the `ios/Podfile` you saved or committed before the migration, for example with `git checkout <commit-before-migration> -- ios/Podfile`. `spm add --deintegrate` removed the React Native lines from it, `deinit` doesn't put them back, and `pod install` fails on what's left. Then copy any changes you made to the Podfile after the migration from the saved copy into the restored file.
   4. Run `pod install` in the `ios` folder.
+  5. Open `ios/<YourApp>.xcworkspace` in Xcode, not the `.xcodeproj`, and build the app.
 
 ## Import `RudderClient`
 
