@@ -68,6 +68,11 @@ React Native 0.87 and later can link native libraries with Swift Package Manager
 
 CleverTap 2.0.0 is a major release: it needs iOS 15.0 or later. See its [upgrade notes](https://github.com/rudderlabs/rudder-sdk-react-native/tree/master/libs/rudder-integration-clevertap-react-native#upgrading-to-200).
 
+Before you start:
+
+- If the app has its own pods (pods for your own native code, not React Native libraries), keep it on CocoaPods for now. `spm add --deintegrate` removes CocoaPods from the whole app, so those pods are no longer linked. On React Native 0.88.1 they can't be re-added next to SPM: after `pod install`, `npx react-native spm` stops with `… is CocoaPods-integrated`, so the fresh clone and CI step below fails.
+- Commit `ios/Podfile`, or save a copy of it. `spm add --deintegrate` removes the React Native lines from it, and you need the original to go back to CocoaPods.
+
 To move your app from CocoaPods to SPM, run this from the app's root folder:
 
 ```
@@ -85,14 +90,13 @@ npx react-native spm
 Xcode resolves the packages before any build step runs, so without this the build stops at "Resolve Package Graph". To run it automatically, add `"postinstall": "react-native spm"` to the app's `package.json` scripts.
 
 - SPM is all-or-nothing for React Native libraries: every one of them in your app needs a `Package.swift`.
-- `spm add --deintegrate` removes CocoaPods from the whole app, including pods for your own native code. Their lines stay in `ios/Podfile`, but they are no longer linked. On React Native 0.88.1, an app can't keep its own pods next to SPM: after `pod install`, `npx react-native spm` stops with `… is CocoaPods-integrated`, so the fresh clone and CI step above fails. Keep such an app on CocoaPods for now.
 - Upgrade the SDK and the integrations together. Each integration's SPM package depends on the SDK's, so it needs SDK 3.3.0 or later.
 - The DB encryption plugin (`@rudderstack/rudder-plugin-db-encryption-react-native`) supports CocoaPods only. With it installed, `spm add` stops with `Package.swift is missing`, so keep that app on CocoaPods.
 - React Native's experimental remote SPM mode (`RN_SPM_REMOTE_URL`) isn't supported yet.
 - To go back to CocoaPods:
   1. Remove the `react-native spm` `postinstall` script from `package.json`, if you added one. Otherwise every `npm install` runs it, and on a CocoaPods app it fails with `… is CocoaPods-integrated`.
   2. Run `npx react-native spm deinit`.
-  3. Save a copy of the current `ios/Podfile`, or commit it. Then restore `ios/Podfile` from the commit before the SPM migration, for example with `git checkout <commit-before-migration> -- ios/Podfile`. `spm add --deintegrate` removed the React Native lines from it, `deinit` doesn't put them back, and `pod install` fails on what's left. Then copy any changes you made to the Podfile after the migration from the saved copy into the restored file.
+  3. Save a copy of the current `ios/Podfile`, or commit it. Then restore the `ios/Podfile` you saved or committed before the migration, for example with `git checkout <commit-before-migration> -- ios/Podfile`. `spm add --deintegrate` removed the React Native lines from it, `deinit` doesn't put them back, and `pod install` fails on what's left. Then copy any changes you made to the Podfile after the migration from the saved copy into the restored file.
   4. Run `pod install` in the `ios` folder.
 
 ## Import `RudderClient`
