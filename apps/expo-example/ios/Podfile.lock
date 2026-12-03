@@ -1,22 +1,22 @@
 PODS:
-  - Amplitude (8.19.2):
-    - AnalyticsConnector (~> 1.0.0)
-  - AnalyticsConnector (1.0.3)
-  - AppCenter (5.12.0):
-    - AppCenter/Analytics (= 5.12.0)
-    - AppCenter/Crashes (= 5.12.0)
-  - AppCenter/Analytics (5.12.0):
+  - Amplitude (8.22.2):
+    - AnalyticsConnector (~> 1.0)
+  - AnalyticsConnector (1.3.3)
+  - AppCenter (5.12.1):
+    - AppCenter/Analytics (= 5.12.1)
+    - AppCenter/Crashes (= 5.12.1)
+  - AppCenter/Analytics (5.12.1):
     - AppCenter/Core
-  - AppCenter/Core (5.12.0)
-  - AppCenter/Crashes (5.12.0):
+  - AppCenter/Core (5.12.1)
+  - AppCenter/Crashes (5.12.1):
     - AppCenter/Core
-  - AppsFlyerFramework (6.18.0):
-    - AppsFlyerFramework/Main (= 6.18.0)
-  - AppsFlyerFramework/Main (6.18.0)
-  - BrazeKit (14.1.0)
+  - AppsFlyerFramework (6.18.1):
+    - AppsFlyerFramework/Main (= 6.18.1)
+  - AppsFlyerFramework/Main (6.18.1)
+  - BrazeKit (14.2.1)
   - CleverTap-iOS-SDK (7.1.1):
     - SDWebImage (~> 5.11)
-  - EXConstants (55.0.16):
+  - EXConstants (55.0.17):
     - ExpoModulesCore
   - EXJSONUtils (55.0.2)
   - EXManifests (55.0.17):
@@ -194,13 +194,13 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - ExpoAsset (55.0.17):
+  - ExpoAsset (55.0.18):
     - ExpoModulesCore
   - ExpoDomWebView (55.0.6):
     - ExpoModulesCore
-  - ExpoFileSystem (55.0.20):
+  - ExpoFileSystem (55.0.24):
     - ExpoModulesCore
-  - ExpoFont (55.0.7):
+  - ExpoFont (55.0.8):
     - ExpoModulesCore
   - ExpoKeepAwake (55.0.8):
     - ExpoModulesCore
@@ -237,13 +237,13 @@ PODS:
     - ReactCommon
   - EXUpdatesInterface (55.1.6):
     - ExpoModulesCore
-  - FBAEMKit (17.0.3):
-    - FBSDKCoreKit_Basics (= 17.0.3)
+  - FBAEMKit (18.1.1):
+    - FBSDKCoreKit_Basics (= 18.1.1)
   - FBLazyVector (0.83.6)
-  - FBSDKCoreKit (17.0.3):
-    - FBAEMKit (= 17.0.3)
-    - FBSDKCoreKit_Basics (= 17.0.3)
-  - FBSDKCoreKit_Basics (17.0.3)
+  - FBSDKCoreKit (18.1.1):
+    - FBAEMKit (= 18.1.1)
+    - FBSDKCoreKit_Basics (= 18.1.1)
+  - FBSDKCoreKit_Basics (18.1.1)
   - FirebaseAnalytics (12.13.0):
     - FirebaseAnalytics/Default (= 12.13.0)
     - FirebaseCore (~> 12.13.0)
@@ -374,7 +374,7 @@ PODS:
     - nanopb/encode (= 3.30910.0)
   - nanopb/decode (3.30910.0)
   - nanopb/encode (3.30910.0)
-  - PromisesObjC (2.4.0)
+  - PromisesObjC (2.4.1)
   - RCTDeprecation (0.83.6)
   - RCTRequired (0.83.6)
   - RCTSwiftUI (0.83.6)
@@ -2153,7 +2153,7 @@ PODS:
     - React-utils (= 0.83.6)
     - ReactNativeDependencies
   - ReactNativeDependencies (0.83.6)
-  - RNRudderSdk (3.0.1):
+  - RNRudderSdk (3.3.0):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -2174,56 +2174,56 @@ PODS:
     - ReactCommon/turbomodule/bridging
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
-    - Rudder (< 2.0.0, >= 1.31.0)
+    - Rudder (< 2.0.0, >= 1.32.1)
     - Yoga
-  - Rudder (1.32.0)
-  - Rudder-Amplitude (1.2.0):
-    - Amplitude (= 8.19.2)
+  - Rudder (1.33.0)
+  - Rudder-Amplitude (1.3.1):
+    - Amplitude (< 9.0, >= 8.19.2)
     - Rudder (~> 1.12)
-  - Rudder-AppCenter (1.0.1):
+  - Rudder-AppCenter (1.2.0):
     - AppCenter
-    - Rudder
-  - Rudder-Appsflyer (3.1.0):
+    - Rudder (~> 1.0)
+  - Rudder-Appsflyer (3.1.1):
     - AppsFlyerFramework (~> 6.14)
     - Rudder (~> 1.12)
-  - Rudder-Braze (4.4.0):
+  - Rudder-Braze (4.5.0):
     - BrazeKit (< 15.0.0, >= 14.0.1)
     - Rudder (~> 1.26)
   - Rudder-CleverTap (1.4.1):
     - CleverTap-iOS-SDK (~> 7.1.1)
     - Rudder (~> 1.31)
-  - Rudder-Facebook (2.2.1):
-    - FBSDKCoreKit (~> 17.0.2)
+  - Rudder-Facebook (2.4.0):
+    - FBSDKCoreKit (< 19.0, >= 17.0.2)
     - Rudder (~> 1.12)
-  - Rudder-Firebase (3.9.0):
+  - Rudder-Firebase (3.9.1):
     - FirebaseAnalytics (~> 12.8)
     - Rudder (~> 1.29)
-  - rudder-integration-amplitude-react-native (1.3.0):
+  - rudder-integration-amplitude-react-native (1.5.0):
     - React
     - RNRudderSdk
     - Rudder-Amplitude
-  - rudder-integration-appcenter-react-native (1.3.0):
+  - rudder-integration-appcenter-react-native (1.5.0):
     - React
     - RNRudderSdk
     - Rudder-AppCenter
-  - rudder-integration-appsflyer-react-native (1.8.0):
+  - rudder-integration-appsflyer-react-native (1.10.0):
     - React
     - RNRudderSdk
-    - Rudder-Appsflyer (>= 2.2.0)
-  - rudder-integration-braze-react-native (2.2.0):
+    - Rudder-Appsflyer (< 4.0, >= 2.2.0)
+  - rudder-integration-braze-react-native (2.7.0):
     - React
     - RNRudderSdk
-    - Rudder-Braze (~> 4.2)
+    - Rudder-Braze (~> 4.5)
   - rudder-integration-clevertap-react-native (2.0.0):
     - CleverTap-iOS-SDK
     - React
     - RNRudderSdk
     - Rudder-CleverTap (< 2.0, >= 1.4.1)
-  - rudder-integration-facebook-react-native (1.2.0):
+  - rudder-integration-facebook-react-native (1.4.0):
     - React
     - RNRudderSdk
     - Rudder-Facebook (< 3.0.0, >= 2.2.1)
-  - rudder-integration-firebase-react-native (2.2.0):
+  - rudder-integration-firebase-react-native (2.4.0):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -2246,25 +2246,25 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - RNRudderSdk
-    - Rudder-Firebase (~> 3.8)
+    - Rudder-Firebase (~> 3.9)
     - Yoga
-  - rudder-integration-moengage-react-native (1.3.0):
+  - rudder-integration-moengage-react-native (1.5.0):
     - React
     - RNRudderSdk
     - Rudder-Moengage
-  - rudder-integration-singular-react-native (1.3.0):
+  - rudder-integration-singular-react-native (1.5.0):
     - React
     - RNRudderSdk
     - Rudder-Singular
-  - Rudder-Moengage (2.3.0):
+  - Rudder-Moengage (2.5.0):
     - MoEngage-iOS-SDK (= 9.18.0)
     - Rudder (~> 1.12)
-  - rudder-plugin-db-encryption-react-native (1.5.0):
+  - rudder-plugin-db-encryption-react-native (1.6.3):
     - React
     - RNRudderSdk
     - Rudder (< 2.0.0, >= 1.24.1)
     - RudderDatabaseEncryption
-  - Rudder-Singular (1.1.0):
+  - Rudder-Singular (1.3.1):
     - Rudder (~> 1.0)
     - Singular-SDK (= 12.5.0)
   - RudderDatabaseEncryption (1.1.0):
@@ -2637,13 +2637,13 @@ EXTERNAL SOURCES:
     :path: "../node_modules/react-native/ReactCommon/yoga"
 
 SPEC CHECKSUMS:
-  Amplitude: 1c9fca37993bd5742cf7c121d432bf8bf5a28ccb
-  AnalyticsConnector: a53214d38ae22734c6266106c0492b37832633a9
-  AppCenter: 38e27eb52113bff74426db9f500726933c8d2fd7
-  AppsFlyerFramework: c1e1e4cd3b98ffdca2fe32b17ae93909e409b6ab
-  BrazeKit: ef0a5193484c1a49f06c2520cedce7b2c3e1d9e4
+  Amplitude: 35c1b860a5d83f8ae57d90ac8b75bfff5605e7ed
+  AnalyticsConnector: bd6d6e6fa30f07f027e2d1fa810ecab096e52b64
+  AppCenter: 78e3583128459ed6caa95eb74bde65cbb0bd1479
+  AppsFlyerFramework: 319c8357ea52a559c27a7b474f0b50833e76e3eb
+  BrazeKit: 0be39d61821a82edc34625c7f53cf358065deee6
   CleverTap-iOS-SDK: 8ee6dc5c6f3952f39c837e64ba24f0053f0d6196
-  EXConstants: dadbeba983acc30f855a919658a2b34fbd86615d
+  EXConstants: 49a092f564eb895b79ab416f53ba54f7e6935197
   EXJSONUtils: 04bc3807d351331a5fe154ce1da596ec15d99169
   EXManifests: 35b26ca30c8a6bd427d1cba20348cd3c43684bb2
   Expo: 16f3bba63c001ae67319631affd50e83c429d7c6
@@ -2651,19 +2651,19 @@ SPEC CHECKSUMS:
   expo-dev-launcher: e5f7b4126250fe44c21dcf9ff27fe8993edd857e
   expo-dev-menu: f118542e1f0cf8e6b285571cfb4f9a806183a5d9
   expo-dev-menu-interface: 833795f4c98a674d36cbc12b11b21756c38e01e8
-  ExpoAsset: 7721c5c4ae2a7c3c8147a046727ac6c020b05648
+  ExpoAsset: 42278ae3d585ab9bf5a223e7979d5365c348cffc
   ExpoDomWebView: b2e9d601f9cb77d3c97da73234e175b64be91928
-  ExpoFileSystem: 5d01aa6678ccde01172351aad5720ee16845ae82
-  ExpoFont: a95606f106a6394df8edf6d0d87aab9020af5ad4
+  ExpoFileSystem: b16ad358dff1dd561f561d8ca0bf22cf00ddad40
+  ExpoFont: a7e34a75bdfb703fa07a0e87807f836236608c76
   ExpoKeepAwake: d0eb7a0719500d2a43fbf29b6f79e84d70c75ebf
   ExpoLogBox: a678d36477ab9544fe63e0b5328a0716539b6774
   ExpoModulesCore: 998d0fbf7f687b1ff715b87cec779fc92be628ac
   ExpoModulesJSI: 964334271fc77832736f66ee1785761cdc778dbe
   EXUpdatesInterface: 4c11f4d1594526258f14d09817dc407acbf24e3b
-  FBAEMKit: 9900b2edd99a2d21629a6277e6166f14c6215799
+  FBAEMKit: fbb0a50e13109400d0615e7630a0db26ec6b8206
   FBLazyVector: 427fa1856a481856091061293ce865a75aa4f20f
-  FBSDKCoreKit: 0791f8f68a8630931a4c12aa23a56cc021551596
-  FBSDKCoreKit_Basics: 46d6b472c0dd0a5a7e972c025033d1c567f54eb4
+  FBSDKCoreKit: 0063014b3b1f7e975e70b60232b0cf8003839746
+  FBSDKCoreKit_Basics: f4a1e0f38769eb71abaf6395b85e015318fcda49
   FirebaseAnalytics: 853fa849aca9e418f163c2de5ed0a867efa4fddf
   FirebaseCore: 58905958aa00a061397a0fd759ae4b55bddb3576
   FirebaseCoreInternal: 37bee58388fc6d183f0ab1b32d69ae44f2cf8aad
@@ -2671,7 +2671,7 @@ SPEC CHECKSUMS:
   GoogleAdsOnDeviceConversion: 914d95386d0dd6815e8b1d70c465fe1d13312a1e
   GoogleAppMeasurement: 01e991b4c0c025dd66558dbc5133b5d70ccdf88e
   GoogleUtilities: 00c88b9a86066ef77f0da2fab05f65d7768ed8e1
-  hermes-engine: 534c811cf661a074900afe0d925a8747d78e2309
+  hermes-engine: 798da4794664d89b8ebb9785364a0009896393c3
   MoEngage-iOS-SDK: f46670869777750ebfa07431c51a4e433a11b578
   MoEngageAnalytics: 23402db29e1aa78f13849663b296193015ddc941
   MoEngageCore: 00f1e8227baf57a71aec17e13028025f6f619b06
@@ -2680,7 +2680,7 @@ SPEC CHECKSUMS:
   MoEngageSDK: 1ea19a0de8ff4c7237c041a27cdced4f400f949f
   MoEngageSecurity: 195e23d58a49c08e1ba83de4691f1add42dda00b
   nanopb: fad817b59e0457d11a5dfbde799381cd727c1275
-  PromisesObjC: f5707f49cb48b9636751c5b2e7d227e43fba9f47
+  PromisesObjC: 752c3227f599e3467650e47ea36f433eeb10c273
   RCTDeprecation: 9502b5eb8e3c9eb75ff5a333b2c591bab9d91e28
   RCTRequired: 0268a5d86aef1defea2e04289d74fdf3570197c1
   RCTSwiftUI: cff211c5e4d94e491dda240d663b8effd25296d7
@@ -2689,7 +2689,7 @@ SPEC CHECKSUMS:
   React: 9b033c7a99e1c8eec40960b6b2e6844e011e8bd1
   React-callinvoker: f64c8d57f45173835b6b9891cda27f1625551972
   React-Core: 341863a2597c4a2320f916b4232d280cb8a28e4b
-  React-Core-prebuilt: 437ab0b901f8474d35e18ac50e8c5f02bbb1760c
+  React-Core-prebuilt: 0b03dad0030ec4d05a68c321f5ecd430b871134c
   React-CoreModules: 9370769c9b2b1732c58960687f4d50d9d3510efc
   React-cxxreact: 41ae74bd9eab80af9c5da6a9b4934eb97e2c7569
   React-debug: eb0f19ff879ad3870dc760b6c21ad56cbb3e4b98
@@ -2750,28 +2750,28 @@ SPEC CHECKSUMS:
   ReactAppDependencyProvider: 3ec8fc5d32ad422f5b805523a5a5ea5556d8b3a2
   ReactCodegen: 169fa6c4ad3c3065f98fa2364bf95e9a21c3afec
   ReactCommon: ba28cd4e7d9e24014d2772a80e32da020c732b00
-  ReactNativeDependencies: 1484d2dda3f2a2335b0a7b1539bfa44333bb9350
-  RNRudderSdk: c05574fe8c173c2ccac84dab28794f8530c251a5
-  Rudder: fcd39cc69aeb05880a789b6ffdaf4ea93f6448a2
-  Rudder-Amplitude: d308b2bce1237c3cfdf3274458130f36815067db
-  Rudder-AppCenter: 9eca9241e3707a0e9610714dd91dc8da4bae7e1f
-  Rudder-Appsflyer: dcefa779746771d8af96a2b70c45b3f4a1cc18e5
-  Rudder-Braze: 2371de6a4fbee74df5a2e9656995675a667062b9
+  ReactNativeDependencies: 9725ae3750f020bb60535edce91a459e4597730c
+  RNRudderSdk: e64a87de2f6af1ff8444e7060c145a3f5fb30ca4
+  Rudder: 205d2e922433aeb19786a22ee546e4c7ad20943c
+  Rudder-Amplitude: 0ba24cf34885fd1c340503bf0826bad80bf323b3
+  Rudder-AppCenter: 39db2d283164a325c60996aae5ef3aec4fac7b19
+  Rudder-Appsflyer: 95add8af9ccc0225853bf22f55bd37897f907045
+  Rudder-Braze: 7472471785e2821b83be81adec1a79a7edabac19
   Rudder-CleverTap: e1ac2e79a653fa982afd15da685591c3c3515ce5
-  Rudder-Facebook: 24c9309373f13212d1139938aad86faa2914d342
-  Rudder-Firebase: 876e5c2271915513315ce91c497ae5335b787950
-  rudder-integration-amplitude-react-native: c797e5a14f2845f94418d6dd26dab075d70d337c
-  rudder-integration-appcenter-react-native: 96f1abec6399f86156c04175dccdda9d0a9021a7
-  rudder-integration-appsflyer-react-native: b5129ad2b3e5905d1908c724a63a1d60f5898dc5
-  rudder-integration-braze-react-native: e66e97c29e44752cfa1f35aa4832172eb8ebf69f
+  Rudder-Facebook: a1d75eefcb8538e27a87efe058d767cdfef0b61d
+  Rudder-Firebase: 4af983c029c25003567e1218ba6ac5b8c59ba00f
+  rudder-integration-amplitude-react-native: 906d4eb4a5e3348cc120b2371ca8a12124f0ab57
+  rudder-integration-appcenter-react-native: 26a8d4844814f91088acc1dbd81de5f80e79501d
+  rudder-integration-appsflyer-react-native: 432388c7bddc89af69e452c8e6d090e1728e19d3
+  rudder-integration-braze-react-native: 943fb918e1e5353e7eb4b053860d62a687c8e518
   rudder-integration-clevertap-react-native: 58874765c1256f73904f4d532bd5d4f9b501ee83
-  rudder-integration-facebook-react-native: 588e54789db1a694304bce2450be355f88a71081
-  rudder-integration-firebase-react-native: 923deae6649d509eec1d31faa4fad979eef45274
-  rudder-integration-moengage-react-native: 933fcddabf35a921aa05fbcb047b98a6e019a128
-  rudder-integration-singular-react-native: 3850aea08da6900fc1d79b307b35ab83660f1508
-  Rudder-Moengage: 453bbddbf4aeb48d9517229ce8f2b0250acc457c
-  rudder-plugin-db-encryption-react-native: 27b4e17cc1276e2c2de6b3c00c2930e8ace23329
-  Rudder-Singular: 0685fcfd797962d7681a5f05e48c249dd6a11228
+  rudder-integration-facebook-react-native: e713a37be10f6e0ac506a3f85ee7308ab3928085
+  rudder-integration-firebase-react-native: 7bdefa7c05d523d7940868f32e729126c506b119
+  rudder-integration-moengage-react-native: 6c677cf5cbf9c0ad651da895f93f31d3f3a1148a
+  rudder-integration-singular-react-native: 53d41cbec10c296b0cd0610f1ec6e5cc2b66001e
+  Rudder-Moengage: ed5eb0d4788470c3349ea86e034f417e7778fe35
+  rudder-plugin-db-encryption-react-native: d346c51767302dbabb82415f94e7a9f364df222d
+  Rudder-Singular: 96a539c8eae937ae3899f312587a3cdfb90d73fe
   RudderDatabaseEncryption: 95b436538412958eda771f5d81bd970a9ffe4eec
   SDWebImage: e9fc87c1aab89a8ab1bbd74eba378c6f53be8abf
   Singular-SDK: 198466328cf193d4fba7b1d49b666b2f8f21e2d6
