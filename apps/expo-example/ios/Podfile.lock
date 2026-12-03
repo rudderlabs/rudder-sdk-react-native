@@ -14,7 +14,7 @@ PODS:
     - AppsFlyerFramework/Main (= 6.18.0)
   - AppsFlyerFramework/Main (6.18.0)
   - BrazeKit (14.1.0)
-  - CleverTap-iOS-SDK (4.2.2):
+  - CleverTap-iOS-SDK (7.1.1):
     - SDWebImage (~> 5.11)
   - EXConstants (55.0.16):
     - ExpoModulesCore
@@ -2189,9 +2189,9 @@ PODS:
   - Rudder-Braze (4.4.0):
     - BrazeKit (< 15.0.0, >= 14.0.1)
     - Rudder (~> 1.26)
-  - Rudder-CleverTap (1.1.2):
-    - CleverTap-iOS-SDK (~> 4.2)
-    - Rudder (~> 1.12)
+  - Rudder-CleverTap (1.4.1):
+    - CleverTap-iOS-SDK (~> 7.1.1)
+    - Rudder (~> 1.31)
   - Rudder-Facebook (2.2.1):
     - FBSDKCoreKit (~> 17.0.2)
     - Rudder (~> 1.12)
@@ -2214,11 +2214,11 @@ PODS:
     - React
     - RNRudderSdk
     - Rudder-Braze (~> 4.2)
-  - rudder-integration-clevertap-react-native (1.3.0):
+  - rudder-integration-clevertap-react-native (2.0.0):
     - CleverTap-iOS-SDK
     - React
     - RNRudderSdk
-    - Rudder-CleverTap (~> 1.1.2)
+    - Rudder-CleverTap (< 2.0, >= 1.4.1)
   - rudder-integration-facebook-react-native (1.2.0):
     - React
     - RNRudderSdk
@@ -2377,7 +2377,6 @@ DEPENDENCIES:
   - ReactCommon/turbomodule/core (from `../node_modules/react-native/ReactCommon`)
   - ReactNativeDependencies (from `../node_modules/react-native/third-party-podspecs/ReactNativeDependencies.podspec`)
   - "RNRudderSdk (from `../node_modules/@rudderstack/rudder-sdk-react-native`)"
-  - Rudder-CleverTap (= 1.1.2)
   - "rudder-integration-amplitude-react-native (from `../node_modules/@rudderstack/rudder-integration-amplitude-react-native`)"
   - "rudder-integration-appcenter-react-native (from `../node_modules/@rudderstack/rudder-integration-appcenter-react-native`)"
   - "rudder-integration-appsflyer-react-native (from `../node_modules/@rudderstack/rudder-integration-appsflyer-react-native`)"
@@ -2643,7 +2642,7 @@ SPEC CHECKSUMS:
   AppCenter: 38e27eb52113bff74426db9f500726933c8d2fd7
   AppsFlyerFramework: c1e1e4cd3b98ffdca2fe32b17ae93909e409b6ab
   BrazeKit: ef0a5193484c1a49f06c2520cedce7b2c3e1d9e4
-  CleverTap-iOS-SDK: 36c21b8a671d87a0f9c7b389b339d02528bbe4d7
+  CleverTap-iOS-SDK: 8ee6dc5c6f3952f39c837e64ba24f0053f0d6196
   EXConstants: dadbeba983acc30f855a919658a2b34fbd86615d
   EXJSONUtils: 04bc3807d351331a5fe154ce1da596ec15d99169
   EXManifests: 35b26ca30c8a6bd427d1cba20348cd3c43684bb2
@@ -2758,14 +2757,14 @@ SPEC CHECKSUMS:
   Rudder-AppCenter: 9eca9241e3707a0e9610714dd91dc8da4bae7e1f
   Rudder-Appsflyer: dcefa779746771d8af96a2b70c45b3f4a1cc18e5
   Rudder-Braze: 2371de6a4fbee74df5a2e9656995675a667062b9
-  Rudder-CleverTap: a0085aab472e0e60930c4301ef80bae5ff187e98
+  Rudder-CleverTap: e1ac2e79a653fa982afd15da685591c3c3515ce5
   Rudder-Facebook: 24c9309373f13212d1139938aad86faa2914d342
   Rudder-Firebase: 876e5c2271915513315ce91c497ae5335b787950
   rudder-integration-amplitude-react-native: c797e5a14f2845f94418d6dd26dab075d70d337c
   rudder-integration-appcenter-react-native: 96f1abec6399f86156c04175dccdda9d0a9021a7
   rudder-integration-appsflyer-react-native: b5129ad2b3e5905d1908c724a63a1d60f5898dc5
   rudder-integration-braze-react-native: e66e97c29e44752cfa1f35aa4832172eb8ebf69f
-  rudder-integration-clevertap-react-native: 4ad230969d8a4d4e9bea9fc1398d0a770225c35d
+  rudder-integration-clevertap-react-native: 58874765c1256f73904f4d532bd5d4f9b501ee83
   rudder-integration-facebook-react-native: 588e54789db1a694304bce2450be355f88a71081
   rudder-integration-firebase-react-native: 923deae6649d509eec1d31faa4fad979eef45274
   rudder-integration-moengage-react-native: 933fcddabf35a921aa05fbcb047b98a6e019a128
@@ -2779,6 +2778,6 @@ SPEC CHECKSUMS:
   SQLCipher: eb79c64049cb002b4e9fcb30edb7979bf4706dfc
   Yoga: e41d64347f52d634dd8c2f6bac33f95081959fd3
 
-PODFILE CHECKSUM: 917cfef128294f510cc0e1cb814ef196a31f2f95
+PODFILE CHECKSUM: d4b5e5fa192b5df3d3078e0934b72ada19a07a06
 
 COCOAPODS: 1.16.2

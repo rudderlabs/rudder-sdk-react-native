@@ -80,9 +80,6 @@ This Expo app supports **9 major RudderStack integrations**:
    # Firebase iOS setup
    pod 'FirebaseCore', :modular_headers => true
    pod 'GoogleUtilities', :modular_headers => true
-
-   # CleverTap fix
-   pod 'Rudder-CleverTap', '1.1.2'
    ```
 
 2. **Run pod install**:
