@@ -3,12 +3,35 @@ buildscript {
     return rootProject.ext.has(name) ? rootProject.ext.get(name) : project.properties['RNRudderSdkModule_' + name]
   }
 
+  // The host app usually provides the Android Gradle Plugin (AGP) from its root build
+  // script. Add a fallback AGP only when this module cannot load AGP from a parent
+  // project, for example when only the app module applies it. An unconditional
+  // fallback makes Gradle resolve a second, older AGP next to the host's version.
+  ext.isAndroidGradlePluginAvailable = {
+    // The parent project's class loader also includes its own parents and settings plugins.
+    def parentClassLoader = project.parent?.buildscript?.classLoader
+    if (parentClassLoader == null) {
+      return false
+    }
+    ['com.android.build.api.variant.AndroidComponentsExtension', 'com.android.build.gradle.LibraryPlugin'].any { className ->
+      try {
+        Class.forName(className, false, parentClassLoader)
+        return true
+      } catch (ClassNotFoundException ignored) {
+        return false
+      }
+    }
+  }
+
   repositories {
     google()
     mavenCentral()
   }
 
   dependencies {
+    if (!isAndroidGradlePluginAvailable()) {
+      classpath "com.android.tools.build:gradle:8.7.2"
+    }
     // noinspection DifferentKotlinGradleVersion
     classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:${getExtOrDefault('kotlinVersion')}"
   }
