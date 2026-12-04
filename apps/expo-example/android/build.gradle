@@ -27,6 +27,9 @@ subprojects { subproject ->
       subproject.dependencies.constraints.add(config.name, 'com.google.guava:guava:33.7.2-android') {
         because 'Resolve vulnerable guava 31.1-android pulled by Firebase Analytics / Play Services Measurement (CVE-2020-8908, CVE-2023-2976, CVE-2026-102554)'
       }
+      subproject.dependencies.constraints.add(config.name, 'com.google.android.gms:play-services-appset:16.1.0') {
+        because 'Resolve vulnerable play-services-basement 17.6.0 pulled by Singular SDK via play-services-appset 16.0.0 (CVE-2022-2390)'
+      }
     } else if (config.name == 'runtimeOnly') {
       subproject.dependencies.constraints.add(config.name, 'org.jetbrains:annotations:23.0.0') {
         because 'Align org.jetbrains:annotations on runtime classpaths with compile classpaths (kotlinx-coroutines-core-jvm 1.10.2) for Gradle 9.3 consistent resolution'
