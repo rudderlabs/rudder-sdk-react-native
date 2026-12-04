@@ -4,3 +4,19 @@ extensions.configure(com.facebook.react.ReactSettingsExtension){ ex -> ex.autoli
 rootProject.name = 'Example'
 include ':app'
 includeBuild('../../../node_modules/@react-native/gradle-plugin')
+
+// react-native-config declares an unconditional buildscript classpath for AGP 4.1.0.
+// When the root project already provides AGP, exclude that redundant subproject
+// dependency so Gradle does not resolve AGP 4.1.0 and its legacy transitive dependencies.
+gradle.beforeProject { project ->
+    if (project.path == ':react-native-config') {
+        project.buildscript.configurations.configureEach { config ->
+            if (config.name == 'classpath') {
+                def parentClassLoader = project.parent?.buildscript?.classLoader
+                if (parentClassLoader?.getResource('META-INF/gradle-plugins/com.android.library.properties') != null) {
+                    config.exclude group: 'com.android.tools.build', module: 'gradle'
+                }
+            }
+        }
+    }
+}
