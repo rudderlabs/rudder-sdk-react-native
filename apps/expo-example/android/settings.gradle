@@ -37,3 +37,13 @@ expoAutolinking.useExpoVersionCatalog()
 
 include ':app'
 includeBuild(expoAutolinking.reactNativeGradlePlugin)
+
+gradle.beforeProject { project ->
+  project.buildscript.configurations.configureEach { config ->
+    if (config.name == 'classpath') {
+      project.buildscript.dependencies.constraints.add(config.name, 'commons-io:commons-io:2.16.1') {
+        because 'Resolve vulnerable commons-io 2.13.0 pulled by AGP 8.7.2 in published RudderStack subproject buildscripts (CVE-2024-47554)'
+      }
+    }
+  }
+}
