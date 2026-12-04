@@ -36,6 +36,12 @@ subprojects { subproject ->
             subproject.dependencies.constraints.add(config.name, 'com.google.guava:guava:33.7.2-android') {
                 because 'Resolve vulnerable guava 31.1-android pulled by Firebase Analytics / Play Services Measurement (CVE-2020-8908, CVE-2023-2976, CVE-2026-102554)'
             }
+            subproject.dependencies.constraints.add(config.name, 'com.squareup.okhttp3:okhttp:4.12.0') {
+                because 'Resolve vulnerable okio 2.9.0 pulled by Amplitude Android 1.1.1 and React Native 0.83.9 via OkHttp 4.9.2 (CVE-2023-3635)'
+            }
+            subproject.dependencies.constraints.add(config.name, 'com.squareup.okhttp3:okhttp-urlconnection:4.12.0') {
+                because 'Align okhttp-urlconnection with OkHttp 4.12.0 across example Android subprojects'
+            }
         }
     }
 }
