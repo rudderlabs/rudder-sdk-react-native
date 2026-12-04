@@ -2,6 +2,13 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [3.3.1](https://github.com/rudderlabs/rudder-sdk-react-native/compare/rudder-sdk-react-native@3.3.0...rudder-sdk-react-native@3.3.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **android:** skip agp 8.7.2 classpath when the host project provides agp ([#780](https://github.com/rudderlabs/rudder-sdk-react-native/issues/780)) ([b11f2cb](https://github.com/rudderlabs/rudder-sdk-react-native/commit/b11f2cbb13f00eb0ac626405f080bc939ea79f72))
+
 ## [3.3.0](https://github.com/rudderlabs/rudder-sdk-react-native/compare/rudder-sdk-react-native@3.2.1...rudder-sdk-react-native@3.3.0) (2026-12-01)
 
 

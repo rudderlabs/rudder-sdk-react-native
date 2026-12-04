@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.48.0](https://github.com/rudderlabs/rudder-sdk-react-native/compare/v2.47.0...v2.48.0) (2026-12-04)
+
+
+### Bug Fixes
+
+* **android:** skip agp 8.7.2 classpath when the host project provides agp ([#780](https://github.com/rudderlabs/rudder-sdk-react-native/issues/780)) ([b11f2cb](https://github.com/rudderlabs/rudder-sdk-react-native/commit/b11f2cbb13f00eb0ac626405f080bc939ea79f72))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @rudderstack/rudder-integration-firebase-react-native bumped from file:libs/rudder-integration-firebase-react-native to 2.4.1
+    * @rudderstack/rudder-integration-sprig-react-native bumped from file:libs/rudder-integration-sprig-react-native to 1.1.1
+    * @rudderstack/rudder-sdk-react-native bumped from file:./libs/sdk to 3.3.1
+
 ## [2.47.0](https://github.com/rudderlabs/rudder-sdk-react-native/compare/v2.46.0...v2.47.0) (2026-12-01)
 
 
