@@ -28,7 +28,7 @@
     "unset-value": "2.0.1",
     "cross-spawn": "7.0.6",
     "@babel/core": "7.29.6",
-    "brace-expansion": "1.1.18",
+    "brace-expansion": "1.1.22",
     "js-yaml": "3.15.2",
     "metro": "0.83.8",
     "metro-config": "$metro-config",
@@ -36,8 +36,8 @@
     "minimatch": "3.1.4",
     "picomatch": "2.3.2",
     "shell-quote": "1.11.0",
-    "ws@>=6.0.0 <7.0.0": "6.2.4",
-    "ws@>=7.0.0 <8.0.0": "7.5.11",
+    "ws@>=6.0.0 <7.0.0": "6.2.7",
+    "ws@>=7.0.0 <8.0.0": "7.5.14",
     "yaml": "2.8.3"
   },
   "devDependencies": {
