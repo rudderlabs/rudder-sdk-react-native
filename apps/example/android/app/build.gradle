@@ -126,5 +126,6 @@ dependencies {
         // MoEngage
         implementation 'com.moengage:moe-android-sdk:10.6.01'
         // Firebase
-        implementation 'com.google.firebase:firebase-messaging:21.0.0'
+        implementation platform('com.google.firebase:firebase-bom:34.11.0')
+        implementation 'com.google.firebase:firebase-messaging'
 }
