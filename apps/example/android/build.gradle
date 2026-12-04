@@ -29,3 +29,13 @@ allprojects {
         
     }
 }
+
+subprojects { subproject ->
+    subproject.configurations.configureEach { config ->
+        if (config.name == 'implementation') {
+            subproject.dependencies.constraints.add(config.name, 'com.google.guava:guava:33.7.2-android') {
+                because 'Resolve vulnerable guava 31.1-android pulled by Firebase Analytics / Play Services Measurement (CVE-2020-8908, CVE-2023-2976, CVE-2026-102554)'
+            }
+        }
+    }
+}
