@@ -5,7 +5,6 @@ on:
     types: [published]
 
 permissions:
-  id-token: write
   contents: read
 
 jobs:
@@ -36,7 +35,7 @@ jobs:
       - name: Checkout release tag
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ steps.release.outputs.tag }}
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: Setup Node
@@ -69,6 +68,9 @@ jobs:
     if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
     runs-on: ubuntu-latest
     environment: release
+    permissions:
+      id-token: write
+      contents: read
     steps:
       - name: Harden the runner (Audit all outbound calls)
         uses: step-security/harden-runner@e14015d583714f6e62063499dc959a02595150a1 # v2.21.1
@@ -90,7 +92,7 @@ jobs:
       - name: Checkout release tag
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ steps.release.outputs.tag }}
+          ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -131,27 +133,27 @@ jobs:
           CURRENT_TAG: ${{ steps.range.outputs.current }}
           PREVIOUS_TAG: ${{ steps.range.outputs.previous }}
         run: |
+          : > "$RUNNER_TEMP/published-packages.txt"
           while IFS= read -r project; do
             package_json="$(dirname "$project")/package.json"
             previous_version=$(git show "$PREVIOUS_TAG:$package_json" 2>/dev/null |
               jq -r '.version // empty' || true)
             current_version=$(jq -r '.version' "$package_json")
-
-            if [[ "$previous_version" == "$current_version" ]]; then
-              echo "Skipping $package_json; version remains $current_version."
-              continue
-            fi
-
             name=$(node -p "require('./$package_json').name")
             project_name=$(jq -r '.name' "$project")
 
             if npm view "$name@$current_version" version >/dev/null 2>&1; then
-              echo "$name@$current_version is already live on npm; skipping."
+              if [[ "$previous_version" == "$current_version" ]]; then
+                echo "Skipping $package_json; version remains $current_version and is already live on npm."
+              else
+                echo "$name@$current_version is already live on npm; skipping."
+              fi
               continue
             fi
 
-            echo "Publishing $name from $previous_version to $current_version."
+            echo "Publishing $name@$current_version (previous tag version: ${previous_version:-none})."
             npx nx run "$project_name:deploy"
+            printf '%s@%s\n' "$name" "$current_version" >> "$RUNNER_TEMP/published-packages.txt"
           done < <(grep -rl '"deploy"' --include=project.json libs | sort)
 
       - name: Verify changed package versions on npm
@@ -161,21 +163,25 @@ jobs:
         run: |
           failed=0
           : > "$RUNNER_TEMP/released-packages.txt"
+          published_file="$RUNNER_TEMP/published-packages.txt"
           while IFS= read -r project; do
             package_json="$(dirname "$project")/package.json"
             previous_version=$(git show "$PREVIOUS_TAG:$package_json" 2>/dev/null |
               jq -r '.version // empty' || true)
             current_version=$(jq -r '.version' "$package_json")
+            name=$(node -p "require('./$package_json').name")
 
-            if [[ "$previous_version" == "$current_version" ]]; then
-              continue
+            published_in_run=false
+            if [[ -f "$published_file" ]] && grep -Fxq "$name@$current_version" "$published_file"; then
+              published_in_run=true
             fi
 
-            name=$(node -p "require('./$package_json').name")
             if npm view "$name@$current_version" version >/dev/null 2>&1; then
-              echo "$name@$current_version is live on npm."
-              printf '• <https://www.npmjs.com/package/%s/v/%s|%s %s>\n' \
-                "$name" "$current_version" "$name" "$current_version" >> "$RUNNER_TEMP/released-packages.txt"
+              if [[ "$previous_version" != "$current_version" || "$published_in_run" == true ]]; then
+                echo "$name@$current_version is live on npm."
+                printf '• <https://www.npmjs.com/package/%s/v/%s|%s %s>\n' \
+                  "$name" "$current_version" "$name" "$current_version" >> "$RUNNER_TEMP/released-packages.txt"
+              fi
             else
               echo "$name@$current_version is not live on npm."
               failed=1
