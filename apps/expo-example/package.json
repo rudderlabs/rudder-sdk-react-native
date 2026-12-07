@@ -23,7 +23,7 @@
     "metro-symbolicate": "0.83.8",
     "metro-transform-plugins": "0.83.8",
     "metro-transform-worker": "0.83.8",
-    "minimatch@>=10.0.0 <12.0.0": "11.0.9",
+    "minimatch@>=10.0.0 <12.0.0": "11.0.10",
     "ob1": "0.83.8",
     "postcss": "8.5.23",
     "shell-quote": "1.12.0",
