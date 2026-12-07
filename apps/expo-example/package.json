@@ -50,14 +50,14 @@
     "@rudderstack/rudder-integration-singular-react-native": "1.5.0",
     "@rudderstack/rudder-plugin-db-encryption-react-native": "1.6.3",
     "@rudderstack/rudder-sdk-react-native": "3.3.0",
-    "expo": "55.0.24",
+    "expo": "58.1.1",
     "expo-status-bar": "55.0.6",
     "react": "19.2.0",
-    "react-native": "0.83.6"
+    "react-native": "0.88.1"
   },
   "devDependencies": {
     "@babel/core": "7.29.6",
-    "babel-preset-expo": "55.0.21",
+    "babel-preset-expo": "58.0.28",
     "expo-dev-client": "55.0.34",
     "react-native-dotenv": "3.4.11"
   },
