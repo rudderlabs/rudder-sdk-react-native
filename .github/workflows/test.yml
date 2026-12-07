@@ -87,7 +87,7 @@ jobs:
               const files = new Set(packs[0].files.map((entry) => entry.path));
               const missing = [];
               if (!files.has("package.json")) missing.push("package.json");
-              for (const field of ["main", "module", "types", "typings"]) {
+              for (const field of ["main", "module", "react-native", "types", "typings"]) {
                 if (typeof pkg[field] === "string" && pkg[field].length > 0) {
                   const normalized = pkg[field].replace(/^\.\//, "");
                   if (!files.has(normalized)) missing.push(`${field}:${normalized}`);
