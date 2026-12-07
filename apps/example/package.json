@@ -3,11 +3,11 @@
   "version": "3.7.1",
   "private": true,
   "dependencies": {
-    "@react-native/metro-config": "0.83.1",
+    "@react-native/metro-config": "0.88.1",
     "@testing-library/jest-native": "5.4.3",
     "@testing-library/react-native": "13.3.3",
     "react": "19.2.3",
-    "react-native": "0.79.7",
+    "react-native": "0.88.1",
     "metro-config": "0.83.8",
     "@rudderstack/rudder-sdk-react-native": "*",
     "@rudderstack/rudder-plugin-db-encryption-react-native": "*",
