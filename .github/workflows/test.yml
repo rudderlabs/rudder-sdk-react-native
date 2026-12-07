@@ -67,6 +67,15 @@ jobs:
       - name: Test release notifications
         run: node --test .github/scripts/release-notification.test.cjs
 
+      - name: Validate npm packages
+        run: |
+          npx nx run-many --target=build --parallel=1 --exclude=example
+          while IFS= read -r project; do
+            dist_dir=$(jq -r '.targets.deploy.options.distFolderPath' "$project")
+            echo "Validating npm package tarball in $dist_dir"
+            (cd "$dist_dir" && npm pack --dry-run)
+          done < <(grep -rl '"deploy"' --include=project.json libs | sort)
+
       # Fork PRs do not receive the SONAR_TOKEN secret required for analysis.
       - name: SonarQube Scan
         if: >-
