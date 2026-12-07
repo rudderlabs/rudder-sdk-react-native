@@ -24,12 +24,17 @@ describe('db encryption plugin package', () => {
       DBEncryption = require('../src/index').default;
     });
 
-    const plugin = new DBEncryption!('secret-key', true);
-    expect(plugin.key).toBe('secret-key');
+    const plugin = new DBEncryption!('first-key', true);
+    expect(plugin.key).toBe('first-key');
     expect(plugin.enable).toBe(true);
 
-    await plugin.addDBEncryptionPlugin('secret-key', true);
-    expect(setupMock).toHaveBeenCalledWith('secret-key', true);
+    await plugin.addDBEncryptionPlugin('second-key', false);
+    expect(setupMock).toHaveBeenCalledWith('second-key', false);
+
+    setupMock.mockRejectedValueOnce(new Error('db encryption setup failed'));
+    await expect(plugin.addDBEncryptionPlugin('third-key', true)).rejects.toThrow(
+      'db encryption setup failed',
+    );
   });
 
   it('throws when the native plugin module is missing', () => {

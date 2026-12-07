@@ -4,7 +4,7 @@ describe('appcenter integration package', () => {
     jest.clearAllMocks();
   });
 
-  it('delegates setup, enableAnalytics, and disableAnalytics to the native module', async () => {
+  function loadAppcenter() {
     const nativeModule = {
       setup: jest.fn().mockResolvedValue(undefined),
       enableAnalytics: jest.fn().mockResolvedValue(undefined),
@@ -16,7 +16,7 @@ describe('appcenter integration package', () => {
       },
     }));
 
-    let mod: {
+    let mod!: {
       default: () => Promise<void>;
       enableAnalytics: () => Promise<void>;
       disableAnalytics: () => Promise<void>;
@@ -26,13 +26,43 @@ describe('appcenter integration package', () => {
       mod = require('../src/index');
     });
 
-    await mod!.default();
-    await mod!.enableAnalytics();
-    await mod!.disableAnalytics();
+    return { mod, nativeModule };
+  }
 
+  it('invokes and awaits native setup through default export', async () => {
+    const { mod, nativeModule } = loadAppcenter();
+
+    await mod.default();
     expect(nativeModule.setup).toHaveBeenCalledTimes(1);
+    expect(nativeModule.enableAnalytics).not.toHaveBeenCalled();
+    expect(nativeModule.disableAnalytics).not.toHaveBeenCalled();
+
+    nativeModule.setup.mockRejectedValueOnce(new Error('setup failed'));
+    await expect(mod.default()).rejects.toThrow('setup failed');
+  });
+
+  it('delegates enableAnalytics exclusively to native enableAnalytics', async () => {
+    const { mod, nativeModule } = loadAppcenter();
+
+    await mod.enableAnalytics();
     expect(nativeModule.enableAnalytics).toHaveBeenCalledTimes(1);
+    expect(nativeModule.disableAnalytics).not.toHaveBeenCalled();
+    expect(nativeModule.setup).not.toHaveBeenCalled();
+
+    nativeModule.enableAnalytics.mockRejectedValueOnce(new Error('enable failed'));
+    await expect(mod.enableAnalytics()).rejects.toThrow('enable failed');
+  });
+
+  it('delegates disableAnalytics exclusively to native disableAnalytics', async () => {
+    const { mod, nativeModule } = loadAppcenter();
+
+    await mod.disableAnalytics();
     expect(nativeModule.disableAnalytics).toHaveBeenCalledTimes(1);
+    expect(nativeModule.enableAnalytics).not.toHaveBeenCalled();
+    expect(nativeModule.setup).not.toHaveBeenCalled();
+
+    nativeModule.disableAnalytics.mockRejectedValueOnce(new Error('disable failed'));
+    await expect(mod.disableAnalytics()).rejects.toThrow('disable failed');
   });
 
   it('throws when the native module is missing', () => {

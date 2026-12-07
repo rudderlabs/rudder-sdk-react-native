@@ -19,14 +19,16 @@ describe('appsflyer integration package', () => {
       getAppsFlyerId: jest.fn().mockResolvedValue('af-uid-123'),
     };
 
+    const NativeEventEmitterMock = jest.fn().mockImplementation(() => ({
+      addListener: addListenerMock,
+    }));
+
     jest.doMock('react-native', () => ({
       Platform: { OS: platformOS },
       NativeModules: {
         RudderIntegrationAppsflyerReactNative: nativeModule,
       },
-      NativeEventEmitter: jest.fn().mockImplementation(() => ({
-        addListener: addListenerMock,
-      })),
+      NativeEventEmitter: NativeEventEmitterMock,
     }));
 
     let mod: typeof import('../src/index');
@@ -35,7 +37,14 @@ describe('appsflyer integration package', () => {
       mod = require('../src/index');
     });
 
-    return { mod: mod!, nativeModule, listeners, addListenerMock, removeMock };
+    return {
+      mod: mod!,
+      nativeModule,
+      listeners,
+      addListenerMock,
+      removeMock,
+      NativeEventEmitterMock,
+    };
   }
 
   it('throws when the native module is missing', () => {
@@ -52,8 +61,9 @@ describe('appsflyer integration package', () => {
     }).toThrow('Unable to import Rudder-Appsflyer native module');
   });
 
-  it('passes configured iOS options to bridge.setup', async () => {
-    const { mod, nativeModule } = loadAppsflyer('ios');
+  it('passes configured iOS options to bridge.setup and initializes NativeEventEmitter with the native module', async () => {
+    const { mod, nativeModule, NativeEventEmitterMock } = loadAppsflyer('ios');
+    expect(NativeEventEmitterMock).toHaveBeenCalledWith(nativeModule);
     mod.setOptions({
       devKey: 'dev-key',
       appleAppId: '123456',
