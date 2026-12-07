@@ -69,42 +69,8 @@ jobs:
 
       - name: Validate npm packages
         run: |
-          rm -rf dist/libs
-          npx nx run-many --target=build --parallel=1 --exclude=example
-          while IFS= read -r project; do
-            dist_dir=$(jq -r '.targets.deploy.options.distFolderPath' "$project")
-            echo "Validating npm package tarball in $dist_dir"
-            pack_json=$(cd "$dist_dir" && npm pack --dry-run --json)
-            DIST_DIR="$dist_dir" PACK_JSON="$pack_json" node -e '
-              const fs = require("node:fs");
-              const path = require("node:path");
-              const distDir = process.env.DIST_DIR;
-              const pkg = JSON.parse(fs.readFileSync(path.join(distDir, "package.json"), "utf8"));
-              const packs = JSON.parse(process.env.PACK_JSON);
-              if (!Array.isArray(packs) || packs.length !== 1) {
-                throw new Error(`Expected 1 pack result for ${distDir}, got ${packs?.length}`);
-              }
-              const files = new Set(packs[0].files.map((entry) => entry.path));
-              const missing = [];
-              if (!files.has("package.json")) missing.push("package.json");
-              for (const field of ["main", "module", "react-native", "types", "typings"]) {
-                if (typeof pkg[field] === "string" && pkg[field].length > 0) {
-                  const normalized = pkg[field].replace(/^\.\//, "");
-                  if (!files.has(normalized)) missing.push(`${field}:${normalized}`);
-                }
-              }
-              if (![...files].some((file) => file.endsWith(".podspec"))) {
-                missing.push("*.podspec");
-              }
-              if (!files.has("android/build.gradle")) {
-                missing.push("android/build.gradle");
-              }
-              if (missing.length > 0) {
-                throw new Error(`Tarball for ${pkg.name} (${distDir}) is missing required files: ${missing.join(", ")}`);
-              }
-              console.log(`Validated ${pkg.name}@${pkg.version}: ${files.size} files`);
-            '
-          done < <(grep -rl '"deploy"' --include=project.json libs | sort)
+          # Build all publishable packages and run `npm pack --dry-run` tarball checks.
+          node scripts/validate-npm-packages.cjs
 
       # Fork PRs do not receive the SONAR_TOKEN secret required for analysis.
       - name: SonarQube Scan
