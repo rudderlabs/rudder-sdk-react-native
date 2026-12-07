@@ -14,6 +14,8 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
+    outputs:
+      previous_tag: ${{ steps.range.outputs.previous }}
     steps:
       - name: Harden the runner (Audit all outbound calls)
         uses: step-security/harden-runner@e14015d583714f6e62063499dc959a02595150a1 # v2.21.1
@@ -36,6 +38,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Setup Node
@@ -61,6 +64,62 @@ jobs:
 
       - name: Test release notifications
         run: node --test .github/scripts/release-notification.test.cjs
+
+      - name: Resolve release range
+        id: range
+        env:
+          CURRENT_TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          npm_version_status() {
+            local spec="$1"
+            local out status
+            set +e
+            out=$(npm view "$spec" version 2>&1)
+            status=$?
+            set -e
+            if [[ "$status" -eq 0 ]]; then
+              echo "present"
+              return 0
+            fi
+            if grep -Eq 'E404|404 Not Found' <<< "$out"; then
+              echo "missing"
+              return 0
+            fi
+            echo "Failed to query npm for $spec: $out" >&2
+            return 1
+          }
+
+          previous_tag=""
+          while IFS= read -r candidate_tag; do
+            [[ -n "$candidate_tag" ]] || continue
+            all_published=true
+            while IFS= read -r project; do
+              package_json="$(dirname "$project")/package.json"
+              tag_pkg=$(git show "$candidate_tag:$package_json" 2>/dev/null || true)
+              [[ -n "$tag_pkg" ]] || continue
+              tag_name=$(jq -r '.name // empty' <<< "$tag_pkg")
+              tag_version=$(jq -r '.version // empty' <<< "$tag_pkg")
+              [[ -n "$tag_name" && -n "$tag_version" ]] || continue
+              status=$(npm_version_status "$tag_name@$tag_version")
+              if [[ "$status" == "missing" ]]; then
+                echo "Skipping unpublished tag $candidate_tag ($tag_name@$tag_version is not on npm)."
+                all_published=false
+                break
+              fi
+            done < <(grep -rl '"deploy"' --include=project.json libs | sort)
+            if [[ "$all_published" == true ]]; then
+              previous_tag="$candidate_tag"
+              break
+            fi
+          done < <(git tag --merged HEAD -l "v*" --sort=-version:refname | grep -Fxv "$CURRENT_TAG")
+
+          if [[ -z "$previous_tag" ]]; then
+            echo "Unable to find a previously published monorepo release tag." >&2
+            exit 1
+          fi
+
+          echo "previous=$previous_tag" >> "$GITHUB_OUTPUT"
+          echo "Using published baseline tag $previous_tag for release $CURRENT_TAG."
 
   deploy-npm:
     name: Deploy to NPM
@@ -110,78 +169,76 @@ jobs:
         run: |
           npm run setup:ci
 
-      - name: Resolve release range
-        id: range
-        env:
-          CURRENT_TAG: ${{ steps.release.outputs.tag }}
-        run: |
-          previous_tag=$(git tag -l "v*" --sort=-version:refname |
-            grep -Fxv "$CURRENT_TAG" |
-            head -n 1)
-
-          if [[ -z "$previous_tag" ]]; then
-            echo "Unable to find the previous monorepo release tag."
-            exit 1
-          fi
-
-          echo "current=$CURRENT_TAG" >> "$GITHUB_OUTPUT"
-          echo "previous=$previous_tag" >> "$GITHUB_OUTPUT"
-          echo "Publishing packages changed between $previous_tag and $CURRENT_TAG."
-
       - name: Build and publish changed packages
         env:
-          CURRENT_TAG: ${{ steps.range.outputs.current }}
-          PREVIOUS_TAG: ${{ steps.range.outputs.previous }}
+          CURRENT_TAG: ${{ steps.release.outputs.tag }}
+          PREVIOUS_TAG: ${{ needs.test.outputs.previous_tag }}
         run: |
-          : > "$RUNNER_TEMP/published-packages.txt"
+          npm_version_status() {
+            local spec="$1"
+            local out status
+            set +e
+            out=$(npm view "$spec" version 2>&1)
+            status=$?
+            set -e
+            if [[ "$status" -eq 0 ]]; then
+              echo "present"
+              return 0
+            fi
+            if grep -Eq 'E404|404 Not Found' <<< "$out"; then
+              echo "missing"
+              return 0
+            fi
+            echo "Failed to query npm for $spec: $out" >&2
+            return 1
+          }
+
           while IFS= read -r project; do
             package_json="$(dirname "$project")/package.json"
             previous_version=$(git show "$PREVIOUS_TAG:$package_json" 2>/dev/null |
               jq -r '.version // empty' || true)
             current_version=$(jq -r '.version' "$package_json")
-            name=$(node -p "require('./$package_json').name")
-            project_name=$(jq -r '.name' "$project")
 
-            if npm view "$name@$current_version" version >/dev/null 2>&1; then
-              if [[ "$previous_version" == "$current_version" ]]; then
-                echo "Skipping $package_json; version remains $current_version and is already live on npm."
-              else
-                echo "$name@$current_version is already live on npm; skipping."
-              fi
+            if [[ "$previous_version" == "$current_version" ]]; then
+              echo "Skipping $package_json; version remains $current_version."
               continue
             fi
 
-            echo "Publishing $name@$current_version (previous tag version: ${previous_version:-none})."
+            name=$(node -p "require('./$package_json').name")
+            project_name=$(jq -r '.name' "$project")
+
+            status=$(npm_version_status "$name@$current_version")
+            if [[ "$status" == "present" ]]; then
+              echo "$name@$current_version is already live on npm; skipping."
+              continue
+            fi
+
+            echo "Publishing $name from ${previous_version:-none} to $current_version."
             npx nx run "$project_name:deploy"
-            printf '%s@%s\n' "$name" "$current_version" >> "$RUNNER_TEMP/published-packages.txt"
           done < <(grep -rl '"deploy"' --include=project.json libs | sort)
 
       - name: Verify changed package versions on npm
         id: verify
         env:
-          PREVIOUS_TAG: ${{ steps.range.outputs.previous }}
+          PREVIOUS_TAG: ${{ needs.test.outputs.previous_tag }}
         run: |
           failed=0
           : > "$RUNNER_TEMP/released-packages.txt"
-          published_file="$RUNNER_TEMP/published-packages.txt"
           while IFS= read -r project; do
             package_json="$(dirname "$project")/package.json"
             previous_version=$(git show "$PREVIOUS_TAG:$package_json" 2>/dev/null |
               jq -r '.version // empty' || true)
             current_version=$(jq -r '.version' "$package_json")
-            name=$(node -p "require('./$package_json').name")
 
-            published_in_run=false
-            if [[ -f "$published_file" ]] && grep -Fxq "$name@$current_version" "$published_file"; then
-              published_in_run=true
+            if [[ "$previous_version" == "$current_version" ]]; then
+              continue
             fi
 
+            name=$(node -p "require('./$package_json').name")
             if npm view "$name@$current_version" version >/dev/null 2>&1; then
-              if [[ "$previous_version" != "$current_version" || "$published_in_run" == true ]]; then
-                echo "$name@$current_version is live on npm."
-                printf '• <https://www.npmjs.com/package/%s/v/%s|%s %s>\n' \
-                  "$name" "$current_version" "$name" "$current_version" >> "$RUNNER_TEMP/released-packages.txt"
-              fi
+              echo "$name@$current_version is live on npm."
+              printf '• <https://www.npmjs.com/package/%s/v/%s|%s %s>\n' \
+                "$name" "$current_version" "$name" "$current_version" >> "$RUNNER_TEMP/released-packages.txt"
             else
               echo "$name@$current_version is not live on npm."
               failed=1

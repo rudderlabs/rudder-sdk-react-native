@@ -9,6 +9,7 @@ const YAML = require('yaml');
 const workflows = path.resolve(__dirname, '../workflows');
 const workflow = YAML.parse(fs.readFileSync(path.join(workflows, 'deploy-npm.yml'), 'utf8'));
 const testSteps = workflow.jobs.test.steps;
+const range = testSteps.find((step) => step.id === 'range');
 const steps = workflow.jobs['deploy-npm'].steps;
 const publish = steps.find((step) => step.name === 'Build and publish changed packages');
 const verify = steps.find((step) => step.id === 'verify');
@@ -125,40 +126,35 @@ test('test and deploy jobs check out the exact release commit SHA', () => {
   const testCheckout = testSteps.find((step) => step.uses?.startsWith('actions/checkout@'));
   const deployCheckout = steps.find((step) => step.uses?.startsWith('actions/checkout@'));
   assert.equal(workflow.jobs['deploy-npm'].needs, 'test');
+  assert.equal(workflow.jobs.test.outputs.previous_tag, '${{ steps.range.outputs.previous }}');
   assert.equal(testCheckout.with.ref, '${{ github.sha }}');
   assert.equal(deployCheckout.with.ref, '${{ github.sha }}');
+  assert.equal(publish.env.PREVIOUS_TAG, '${{ needs.test.outputs.previous_tag }}');
+  assert.equal(verify.env.PREVIOUS_TAG, '${{ needs.test.outputs.previous_tag }}');
 });
 
-test('recovery release publishes and notifies unpublished package unchanged since failed tag', (t) => {
+test('recovery release resolves last published tag and preserves announcement across fresh-runner retry', (t) => {
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'rn-recovery-test-'));
   t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
   const bin = path.join(cwd, 'bin');
   const registryFile = path.join(cwd, 'registry.txt');
   const deployedFile = path.join(cwd, 'deployed.txt');
   fs.mkdirSync(bin);
-  // package-2 is already live on npm at 1.0.0; package-0 (3.2.1) and package-1 (1.3.0) are not yet published.
-  fs.writeFileSync(registryFile, '@rudderstack/package-2@1.0.0\n');
+  // v2.45.0 packages are live on npm; v2.46.0 (failed tests) never reached npm.
+  fs.writeFileSync(
+    registryFile,
+    [
+      '@rudderstack/package-0@3.1.0',
+      '@rudderstack/package-1@1.2.0',
+      '@rudderstack/package-2@1.0.0',
+    ].join('\n') + '\n',
+  );
   fs.writeFileSync(deployedFile, '');
 
   const packages = [
-    {
-      name: '@rudderstack/package-0',
-      projectName: 'package-0',
-      previous: '3.2.0',
-      current: '3.2.1',
-    },
-    {
-      name: '@rudderstack/package-1',
-      projectName: 'package-1',
-      previous: '1.3.0',
-      current: '1.3.0',
-    },
-    {
-      name: '@rudderstack/package-2',
-      projectName: 'package-2',
-      previous: '1.0.0',
-      current: '1.0.0',
-    },
+    { name: '@rudderstack/package-0', projectName: 'package-0', current: '3.2.1' },
+    { name: '@rudderstack/package-1', projectName: 'package-1', current: '1.3.0' },
+    { name: '@rudderstack/package-2', projectName: 'package-2', current: '1.0.0' },
   ];
   packages.forEach((pkg, index) => {
     const dir = path.join(cwd, 'libs', `package-${index}`);
@@ -173,16 +169,26 @@ test('recovery release publishes and notifies unpublished package unchanged sinc
     );
   });
 
-  // Simulate git show PREVIOUS_TAG:<package.json> returning the failed release tag's versions.
   fs.writeFileSync(
     path.join(bin, 'git'),
     `#!/bin/bash
-case "$2" in
-  *package-0/package.json) printf '{"version":"3.2.0"}\\n' ;;
-  *package-1/package.json) printf '{"version":"1.3.0"}\\n' ;;
-  *package-2/package.json) printf '{"version":"1.0.0"}\\n' ;;
-  *) exit 1 ;;
-esac
+if [[ "$1" == tag ]]; then
+  printf 'v2.46.1\\nv2.46.0\\nv2.45.0\\n'
+  exit 0
+fi
+if [[ "$1" == show ]]; then
+  case "$2" in
+    v2.46.0:libs/package-0/package.json) printf '{"name":"@rudderstack/package-0","version":"3.2.0"}\\n' ;;
+    v2.46.0:libs/package-1/package.json) printf '{"name":"@rudderstack/package-1","version":"1.3.0"}\\n' ;;
+    v2.46.0:libs/package-2/package.json) printf '{"name":"@rudderstack/package-2","version":"1.0.0"}\\n' ;;
+    v2.45.0:libs/package-0/package.json) printf '{"name":"@rudderstack/package-0","version":"3.1.0"}\\n' ;;
+    v2.45.0:libs/package-1/package.json) printf '{"name":"@rudderstack/package-1","version":"1.2.0"}\\n' ;;
+    v2.45.0:libs/package-2/package.json) printf '{"name":"@rudderstack/package-2","version":"1.0.0"}\\n' ;;
+    *) exit 1 ;;
+  esac
+  exit 0
+fi
+exit 2
 `,
     { mode: 0o755 },
   );
@@ -190,7 +196,16 @@ esac
     path.join(bin, 'npm'),
     `#!/bin/bash
 [[ "$1" == view && "$3" == version ]] || exit 2
-grep -Fxq "$2" "${registryFile}"
+if [[ -n "$SIMULATE_NPM_ERROR" ]]; then
+  echo "npm error code $SIMULATE_NPM_ERROR" >&2
+  exit 1
+fi
+if grep -Fxq "$2" "${registryFile}"; then
+  echo "$2"
+  exit 0
+fi
+echo "npm error code E404" >&2
+exit 1
 `,
     { mode: 0o755 },
   );
@@ -208,42 +223,83 @@ echo "$name@$version" >> "${registryFile}"
     { mode: 0o755 },
   );
 
-  const output = path.join(cwd, 'output');
-  const env = {
-    ...process.env,
-    PATH: `${bin}:${process.env.PATH}`,
-    RUNNER_TEMP: cwd,
-    GITHUB_OUTPUT: output,
-    CURRENT_TAG: 'v2.46.1',
-    PREVIOUS_TAG: 'v2.46.0',
-    SLACK_CHANNEL_ID: 'test-channel',
-    RELEASE_URL: 'https://github.com/rudderlabs/rudder-sdk-react-native/releases/tag/v2.46.1',
-  };
-  const run = (step) =>
+  const run = (step, extraEnv = {}) =>
     spawnSync('bash', ['--noprofile', '--norc', '-e', '-o', 'pipefail', '-c', step.run], {
       cwd,
-      env,
+      env: {
+        ...process.env,
+        PATH: `${bin}:${process.env.PATH}`,
+        CURRENT_TAG: 'v2.46.1',
+        SLACK_CHANNEL_ID: 'test-channel',
+        RELEASE_URL: 'https://github.com/rudderlabs/rudder-sdk-react-native/releases/tag/v2.46.1',
+        ...extraEnv,
+      },
       encoding: 'utf8',
     });
 
-  // Verification fails if an unchanged package from the failed tag is still missing from npm.
-  assert.equal(run(verify).status, 1);
+  // 1. Resolve release range in test job skips unpublished v2.46.0 and selects v2.45.0.
+  const rangeOutput = path.join(cwd, 'range-output');
+  const rangeResult = run(range, { RUNNER_TEMP: cwd, GITHUB_OUTPUT: rangeOutput });
+  assert.equal(rangeResult.status, 0, rangeResult.stderr);
+  assert.equal(fs.readFileSync(rangeOutput, 'utf8').trim(), 'previous=v2.45.0');
 
-  // Publishing deploys both package-0 (bumped) and package-1 (unchanged since failed tag, missing from npm),
-  // while skipping package-2 (already live on npm).
-  const pubResult = run(publish);
+  // 2. First attempt publishes both package-0 and package-1 (skips package-2).
+  const attempt1Temp = fs.mkdtempSync(path.join(cwd, 'attempt1-'));
+  const pubResult = run(publish, { RUNNER_TEMP: attempt1Temp, PREVIOUS_TAG: 'v2.45.0' });
   assert.equal(pubResult.status, 0, pubResult.stderr);
   assert.deepEqual(fs.readFileSync(deployedFile, 'utf8').trim().split('\n'), [
     'package-0',
     'package-1',
   ]);
 
-  // Verification and notification now succeed and include both newly published packages.
-  assert.equal(run(verify).status, 0);
-  assert.equal(fs.readFileSync(output, 'utf8'), 'has_packages=true\n');
-  assert.equal(run(prepare).status, 0);
-  const payload = JSON.parse(fs.readFileSync(path.join(cwd, 'release-notification.json'), 'utf8'));
+  // 3. Simulate a verification failure on attempt 1, then retry deploy-npm on a fresh runner
+  // (empty RUNNER_TEMP) reusing the saved previous_tag output from the test job.
+  const failVerify = run(verify, {
+    RUNNER_TEMP: attempt1Temp,
+    GITHUB_OUTPUT: path.join(attempt1Temp, 'output'),
+    PREVIOUS_TAG: 'v2.45.0',
+    SIMULATE_NPM_ERROR: 'E503',
+  });
+  assert.equal(failVerify.status, 1);
+
+  const attempt2Temp = fs.mkdtempSync(path.join(cwd, 'attempt2-'));
+  const attempt2Output = path.join(attempt2Temp, 'output');
+  const retryPub = run(publish, { RUNNER_TEMP: attempt2Temp, PREVIOUS_TAG: 'v2.45.0' });
+  assert.equal(retryPub.status, 0, retryPub.stderr);
+  // No duplicate publish calls on retry.
+  assert.deepEqual(fs.readFileSync(deployedFile, 'utf8').trim().split('\n'), [
+    'package-0',
+    'package-1',
+  ]);
+
+  assert.equal(
+    run(verify, {
+      RUNNER_TEMP: attempt2Temp,
+      GITHUB_OUTPUT: attempt2Output,
+      PREVIOUS_TAG: 'v2.45.0',
+    }).status,
+    0,
+  );
+  assert.equal(fs.readFileSync(attempt2Output, 'utf8'), 'has_packages=true\n');
+  assert.equal(run(prepare, { RUNNER_TEMP: attempt2Temp }).status, 0);
+  const payload = JSON.parse(
+    fs.readFileSync(path.join(attempt2Temp, 'release-notification.json'), 'utf8'),
+  );
   assert.ok(payload.text.includes('@rudderstack/package-0 3.2.1'));
   assert.ok(payload.text.includes('@rudderstack/package-1 1.3.0'));
   assert.ok(!payload.text.includes('@rudderstack/package-2'));
+
+  // 4. Transient npm errors (e.g. ECONNRESET) abort before invoking deploy.
+  const errTemp = fs.mkdtempSync(path.join(cwd, 'err-'));
+  const errPub = run(publish, {
+    RUNNER_TEMP: errTemp,
+    PREVIOUS_TAG: 'v2.45.0',
+    SIMULATE_NPM_ERROR: 'ECONNRESET',
+  });
+  assert.notEqual(errPub.status, 0);
+  assert.match(errPub.stderr, /ECONNRESET/);
+  assert.deepEqual(fs.readFileSync(deployedFile, 'utf8').trim().split('\n'), [
+    'package-0',
+    'package-1',
+  ]);
 });
