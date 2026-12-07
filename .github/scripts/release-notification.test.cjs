@@ -152,7 +152,7 @@ test('recovery release resolves last published tag and preserves announcement ac
   fs.writeFileSync(deployedFile, '');
 
   const packages = [
-    { name: '@rudderstack/package-0', projectName: 'package-0', current: '3.2.1' },
+    { name: '@rudderstack/package-0', projectName: 'sdk-project', current: '3.2.1' },
     { name: '@rudderstack/package-1', projectName: 'package-1', current: '1.3.0' },
     { name: '@rudderstack/package-2', projectName: 'package-2', current: '1.0.0' },
   ];
@@ -173,6 +173,7 @@ test('recovery release resolves last published tag and preserves announcement ac
     path.join(bin, 'git'),
     `#!/bin/bash
 if [[ "$1" == tag ]]; then
+  [[ "$*" == *"--merged HEAD"* && "$*" == *"--sort=-version:refname"* ]] || exit 2
   printf 'v2.46.1\\nv2.46.0\\nv2.45.0\\n'
   exit 0
 fi
@@ -196,7 +197,7 @@ exit 2
     path.join(bin, 'npm'),
     `#!/bin/bash
 [[ "$1" == view && "$3" == version ]] || exit 2
-if [[ -n "$SIMULATE_NPM_ERROR" ]]; then
+if [[ -n "$SIMULATE_NPM_ERROR" && ( -z "$SIMULATE_NPM_ERROR_SPEC" || "$2" == "$SIMULATE_NPM_ERROR_SPEC" ) ]]; then
   echo "npm error code $SIMULATE_NPM_ERROR" >&2
   exit 1
 fi
@@ -212,10 +213,23 @@ exit 1
   fs.writeFileSync(
     path.join(bin, 'npx'),
     `#!/bin/bash
-[[ "$1" == nx && "$2" == run ]] || exit 2
+[[ "$1" == nx && "$2" == run && "$3" == *:deploy ]] || exit 2
 project="\${3%:deploy}"
+pkg_dir=$(node -e '
+  const fs = require("node:fs");
+  const path = require("node:path");
+  for (const entry of fs.readdirSync("libs")) {
+    const dir = path.join("libs", entry);
+    const pj = path.join(dir, "project.json");
+    if (fs.existsSync(pj) && JSON.parse(fs.readFileSync(pj, "utf8")).name === process.argv[1]) {
+      console.log(dir);
+      process.exit(0);
+    }
+  }
+  process.exit(1);
+' "$project")
 echo "$project" >> "${deployedFile}"
-pkg_json="libs/$project/package.json"
+pkg_json="$pkg_dir/package.json"
 name=$(node -p "require('./$pkg_json').name")
 version=$(node -p "require('./$pkg_json').version")
 echo "$name@$version" >> "${registryFile}"
@@ -243,63 +257,60 @@ echo "$name@$version" >> "${registryFile}"
   assert.equal(rangeResult.status, 0, rangeResult.stderr);
   assert.equal(fs.readFileSync(rangeOutput, 'utf8').trim(), 'previous=v2.45.0');
 
-  // 2. First attempt publishes both package-0 and package-1 (skips package-2).
+  // 2. First attempt publishes sdk-project (package-0), then hits ECONNRESET on package-1 lookup.
   const attempt1Temp = fs.mkdtempSync(path.join(cwd, 'attempt1-'));
-  const pubResult = run(publish, { RUNNER_TEMP: attempt1Temp, PREVIOUS_TAG: 'v2.45.0' });
-  assert.equal(pubResult.status, 0, pubResult.stderr);
+  const partialPub = run(publish, {
+    RUNNER_TEMP: attempt1Temp,
+    PREVIOUS_TAG: 'v2.45.0',
+    SIMULATE_NPM_ERROR: 'ECONNRESET',
+    SIMULATE_NPM_ERROR_SPEC: '@rudderstack/package-1@1.3.0',
+  });
+  assert.notEqual(partialPub.status, 0);
+  assert.match(partialPub.stderr, /ECONNRESET/);
+  assert.deepEqual(fs.readFileSync(deployedFile, 'utf8').trim().split('\n'), ['sdk-project']);
+
+  // 3. Retry on a fresh runner skips already-published sdk-project and deploys only package-1.
+  const attempt2Temp = fs.mkdtempSync(path.join(cwd, 'attempt2-'));
+  const retryPub = run(publish, { RUNNER_TEMP: attempt2Temp, PREVIOUS_TAG: 'v2.45.0' });
+  assert.equal(retryPub.status, 0, retryPub.stderr);
   assert.deepEqual(fs.readFileSync(deployedFile, 'utf8').trim().split('\n'), [
-    'package-0',
+    'sdk-project',
     'package-1',
   ]);
 
-  // 3. Simulate a verification failure on attempt 1, then retry deploy-npm on a fresh runner
-  // (empty RUNNER_TEMP) reusing the saved previous_tag output from the test job.
+  // 4. Simulate a verification failure, then retry on a fresh runner reusing the saved previous_tag.
   const failVerify = run(verify, {
-    RUNNER_TEMP: attempt1Temp,
-    GITHUB_OUTPUT: path.join(attempt1Temp, 'output'),
+    RUNNER_TEMP: attempt2Temp,
+    GITHUB_OUTPUT: path.join(attempt2Temp, 'output'),
     PREVIOUS_TAG: 'v2.45.0',
     SIMULATE_NPM_ERROR: 'E503',
   });
   assert.equal(failVerify.status, 1);
 
-  const attempt2Temp = fs.mkdtempSync(path.join(cwd, 'attempt2-'));
-  const attempt2Output = path.join(attempt2Temp, 'output');
-  const retryPub = run(publish, { RUNNER_TEMP: attempt2Temp, PREVIOUS_TAG: 'v2.45.0' });
-  assert.equal(retryPub.status, 0, retryPub.stderr);
+  const attempt3Temp = fs.mkdtempSync(path.join(cwd, 'attempt3-'));
+  const attempt3Output = path.join(attempt3Temp, 'output');
+  const retryPub2 = run(publish, { RUNNER_TEMP: attempt3Temp, PREVIOUS_TAG: 'v2.45.0' });
+  assert.equal(retryPub2.status, 0, retryPub2.stderr);
   // No duplicate publish calls on retry.
   assert.deepEqual(fs.readFileSync(deployedFile, 'utf8').trim().split('\n'), [
-    'package-0',
+    'sdk-project',
     'package-1',
   ]);
 
   assert.equal(
     run(verify, {
-      RUNNER_TEMP: attempt2Temp,
-      GITHUB_OUTPUT: attempt2Output,
+      RUNNER_TEMP: attempt3Temp,
+      GITHUB_OUTPUT: attempt3Output,
       PREVIOUS_TAG: 'v2.45.0',
     }).status,
     0,
   );
-  assert.equal(fs.readFileSync(attempt2Output, 'utf8'), 'has_packages=true\n');
-  assert.equal(run(prepare, { RUNNER_TEMP: attempt2Temp }).status, 0);
+  assert.equal(fs.readFileSync(attempt3Output, 'utf8'), 'has_packages=true\n');
+  assert.equal(run(prepare, { RUNNER_TEMP: attempt3Temp }).status, 0);
   const payload = JSON.parse(
-    fs.readFileSync(path.join(attempt2Temp, 'release-notification.json'), 'utf8'),
+    fs.readFileSync(path.join(attempt3Temp, 'release-notification.json'), 'utf8'),
   );
   assert.ok(payload.text.includes('@rudderstack/package-0 3.2.1'));
   assert.ok(payload.text.includes('@rudderstack/package-1 1.3.0'));
   assert.ok(!payload.text.includes('@rudderstack/package-2'));
-
-  // 4. Transient npm errors (e.g. ECONNRESET) abort before invoking deploy.
-  const errTemp = fs.mkdtempSync(path.join(cwd, 'err-'));
-  const errPub = run(publish, {
-    RUNNER_TEMP: errTemp,
-    PREVIOUS_TAG: 'v2.45.0',
-    SIMULATE_NPM_ERROR: 'ECONNRESET',
-  });
-  assert.notEqual(errPub.status, 0);
-  assert.match(errPub.stderr, /ECONNRESET/);
-  assert.deepEqual(fs.readFileSync(deployedFile, 'utf8').trim().split('\n'), [
-    'package-0',
-    'package-1',
-  ]);
 });
