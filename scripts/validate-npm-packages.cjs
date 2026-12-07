@@ -7,6 +7,17 @@ const path = require('node:path');
 
 const ENTRY_POINT_FIELDS = ['main', 'module', 'react-native', 'types', 'typings'];
 
+function resolveNpmCli() {
+  if (process.env.npm_execpath && fs.existsSync(process.env.npm_execpath)) {
+    return process.env.npm_execpath;
+  }
+  return fs.realpathSync(path.join(path.dirname(process.execPath), 'npm'));
+}
+
+function resolveNxCli(repoRoot) {
+  return fs.realpathSync(path.join(repoRoot, 'node_modules', '.bin', 'nx'));
+}
+
 function findDeployableProjects(dir) {
   const results = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -27,14 +38,14 @@ function findDeployableProjects(dir) {
   return results.sort((a, b) => a.projectFile.localeCompare(b.projectFile));
 }
 
-function validatePackageTarball(repoRoot, distFolderPath) {
+function validatePackageTarball(repoRoot, distFolderPath, npmCliPath) {
   const distDir = path.join(repoRoot, distFolderPath);
   console.log(`Validating npm package tarball in ${distFolderPath}`);
 
   const packageJsonPath = path.join(distDir, 'package.json');
   const pkg = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8'));
 
-  const packOutput = execFileSync('npm', ['pack', '--dry-run', '--json'], {
+  const packOutput = execFileSync(process.execPath, [npmCliPath, 'pack', '--dry-run', '--json'], {
     cwd: distDir,
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'inherit'],
@@ -83,13 +94,19 @@ function main() {
   const repoRoot = path.resolve(__dirname, '..');
   const distLibsDir = path.join(repoRoot, 'dist', 'libs');
   const libsDir = path.join(repoRoot, 'libs');
+  const npmCliPath = resolveNpmCli();
+  const nxCliPath = resolveNxCli(repoRoot);
 
   fs.rmSync(distLibsDir, { recursive: true, force: true });
 
-  execFileSync('npx', ['nx', 'run-many', '--target=build', '--parallel=1', '--exclude=example'], {
-    cwd: repoRoot,
-    stdio: 'inherit',
-  });
+  execFileSync(
+    process.execPath,
+    [nxCliPath, 'run-many', '--target=build', '--parallel=1', '--exclude=example'],
+    {
+      cwd: repoRoot,
+      stdio: 'inherit',
+    },
+  );
 
   const projects = findDeployableProjects(libsDir);
   if (projects.length === 0) {
@@ -97,7 +114,7 @@ function main() {
   }
 
   for (const { distFolderPath } of projects) {
-    validatePackageTarball(repoRoot, distFolderPath);
+    validatePackageTarball(repoRoot, distFolderPath, npmCliPath);
   }
 }
 
