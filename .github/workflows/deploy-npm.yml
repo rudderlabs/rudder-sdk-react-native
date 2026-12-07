@@ -9,8 +9,63 @@ permissions:
   contents: read
 
 jobs:
+  test:
+    name: Run unit tests before publish
+    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Harden the runner (Audit all outbound calls)
+        uses: step-security/harden-runner@e14015d583714f6e62063499dc959a02595150a1 # v2.21.1
+        with:
+          egress-policy: audit
+
+      - name: Validate release tag
+        id: release
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+            echo "Release tag $RELEASE_TAG is not a valid monorepo release tag."
+            exit 1
+          fi
+
+          echo "tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout release tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.release.outputs.tag }}
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          # Release jobs must not restore mutable dependency state from previous runs.
+          # See https://docs.zizmor.sh/audits/#cache-poisoning and https://github.com/actions/setup-node#caching-global-packages-data
+          package-manager-cache: false
+
+      - name: Install dependencies
+        env:
+          HUSKY: 0
+        run: |
+          npm run setup:ci
+
+      - name: Configure example for unit tests
+        run: cp apps/example/.env.sample apps/example/.env
+
+      - name: Execute unit tests
+        run: |
+          npm run test:ci
+
+      - name: Test release notifications
+        run: node --test .github/scripts/release-notification.test.cjs
+
   deploy-npm:
     name: Deploy to NPM
+    needs: test
     if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
     runs-on: ubuntu-latest
     environment: release
