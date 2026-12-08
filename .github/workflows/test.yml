@@ -67,6 +67,11 @@ jobs:
       - name: Test release notifications
         run: node --test .github/scripts/release-notification.test.cjs
 
+      - name: Validate npm packages
+        run: |
+          # Build all publishable packages and run `npm pack --dry-run` tarball checks.
+          node scripts/validate-npm-packages.cjs
+
       # Fork PRs do not receive the SONAR_TOKEN secret required for analysis.
       - name: SonarQube Scan
         if: >-
