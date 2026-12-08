@@ -5,15 +5,17 @@ on:
     types: [published]
 
 permissions:
-  id-token: write
   contents: read
 
 jobs:
-  deploy-npm:
-    name: Deploy to NPM
+  test:
+    name: Run unit tests before publish
     if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
-    runs-on: ubuntu-latest
-    environment: release
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      previous_tag: ${{ steps.range.outputs.previous }}
     steps:
       - name: Harden the runner (Audit all outbound calls)
         uses: step-security/harden-runner@e14015d583714f6e62063499dc959a02595150a1 # v2.21.1
@@ -35,7 +37,121 @@ jobs:
       - name: Checkout release tag
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ steps.release.outputs.tag }}
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          # Release jobs must not restore mutable dependency state from previous runs.
+          # See https://docs.zizmor.sh/audits/#cache-poisoning and https://github.com/actions/setup-node#caching-global-packages-data
+          package-manager-cache: false
+
+      - name: Install dependencies
+        env:
+          HUSKY: 0
+        run: |
+          npm run setup:ci
+
+      - name: Configure example for unit tests
+        run: cp apps/example/.env.sample apps/example/.env
+
+      - name: Execute unit tests
+        run: |
+          npm run test:ci
+
+      - name: Test release notifications
+        run: node --test .github/scripts/release-notification.test.cjs
+
+      - name: Resolve release range
+        id: range
+        env:
+          CURRENT_TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          npm_version_status() {
+            local spec="$1"
+            local out status
+            set +e
+            out=$(npm view "$spec" version 2>&1)
+            status=$?
+            set -e
+            if [[ "$status" -eq 0 ]]; then
+              echo "present"
+              return 0
+            fi
+            if grep -Eq 'E404|404 Not Found' <<< "$out"; then
+              echo "missing"
+              return 0
+            fi
+            echo "Failed to query npm for $spec: $out" >&2
+            return 1
+          }
+
+          previous_tag=""
+          while IFS= read -r candidate_tag; do
+            [[ -n "$candidate_tag" ]] || continue
+            all_published=true
+            while IFS= read -r project; do
+              package_json="$(dirname "$project")/package.json"
+              tag_pkg=$(git show "$candidate_tag:$package_json" 2>/dev/null || true)
+              [[ -n "$tag_pkg" ]] || continue
+              tag_name=$(jq -r '.name // empty' <<< "$tag_pkg")
+              tag_version=$(jq -r '.version // empty' <<< "$tag_pkg")
+              [[ -n "$tag_name" && -n "$tag_version" ]] || continue
+              status=$(npm_version_status "$tag_name@$tag_version")
+              if [[ "$status" == "missing" ]]; then
+                echo "Skipping unpublished tag $candidate_tag ($tag_name@$tag_version is not on npm)."
+                all_published=false
+                break
+              fi
+            done < <(grep -rl '"deploy"' --include=project.json libs | sort)
+            if [[ "$all_published" == true ]]; then
+              previous_tag="$candidate_tag"
+              break
+            fi
+          done < <(git tag --merged HEAD -l "v*" --sort=-version:refname | grep -Fxv "$CURRENT_TAG")
+
+          if [[ -z "$previous_tag" ]]; then
+            echo "Unable to find a previously published monorepo release tag." >&2
+            exit 1
+          fi
+
+          echo "previous=$previous_tag" >> "$GITHUB_OUTPUT"
+          echo "Using published baseline tag $previous_tag for release $CURRENT_TAG."
+
+  deploy-npm:
+    name: Deploy to NPM
+    needs: test
+    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Harden the runner (Audit all outbound calls)
+        uses: step-security/harden-runner@e14015d583714f6e62063499dc959a02595150a1 # v2.21.1
+        with:
+          egress-policy: audit
+
+      - name: Validate release tag
+        id: release
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+            echo "Release tag $RELEASE_TAG is not a valid monorepo release tag."
+            exit 1
+          fi
+
+          echo "tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout release tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -53,29 +169,30 @@ jobs:
         run: |
           npm run setup:ci
 
-      - name: Resolve release range
-        id: range
-        env:
-          CURRENT_TAG: ${{ steps.release.outputs.tag }}
-        run: |
-          previous_tag=$(git tag -l "v*" --sort=-version:refname |
-            grep -Fxv "$CURRENT_TAG" |
-            head -n 1)
-
-          if [[ -z "$previous_tag" ]]; then
-            echo "Unable to find the previous monorepo release tag."
-            exit 1
-          fi
-
-          echo "current=$CURRENT_TAG" >> "$GITHUB_OUTPUT"
-          echo "previous=$previous_tag" >> "$GITHUB_OUTPUT"
-          echo "Publishing packages changed between $previous_tag and $CURRENT_TAG."
-
       - name: Build and publish changed packages
         env:
-          CURRENT_TAG: ${{ steps.range.outputs.current }}
-          PREVIOUS_TAG: ${{ steps.range.outputs.previous }}
+          CURRENT_TAG: ${{ steps.release.outputs.tag }}
+          PREVIOUS_TAG: ${{ needs.test.outputs.previous_tag }}
         run: |
+          npm_version_status() {
+            local spec="$1"
+            local out status
+            set +e
+            out=$(npm view "$spec" version 2>&1)
+            status=$?
+            set -e
+            if [[ "$status" -eq 0 ]]; then
+              echo "present"
+              return 0
+            fi
+            if grep -Eq 'E404|404 Not Found' <<< "$out"; then
+              echo "missing"
+              return 0
+            fi
+            echo "Failed to query npm for $spec: $out" >&2
+            return 1
+          }
+
           while IFS= read -r project; do
             package_json="$(dirname "$project")/package.json"
             previous_version=$(git show "$PREVIOUS_TAG:$package_json" 2>/dev/null |
@@ -90,19 +207,20 @@ jobs:
             name=$(node -p "require('./$package_json').name")
             project_name=$(jq -r '.name' "$project")
 
-            if npm view "$name@$current_version" version >/dev/null 2>&1; then
+            status=$(npm_version_status "$name@$current_version")
+            if [[ "$status" == "present" ]]; then
               echo "$name@$current_version is already live on npm; skipping."
               continue
             fi
 
-            echo "Publishing $name from $previous_version to $current_version."
+            echo "Publishing $name from ${previous_version:-none} to $current_version."
             npx nx run "$project_name:deploy"
           done < <(grep -rl '"deploy"' --include=project.json libs | sort)
 
       - name: Verify changed package versions on npm
         id: verify
         env:
-          PREVIOUS_TAG: ${{ steps.range.outputs.previous }}
+          PREVIOUS_TAG: ${{ needs.test.outputs.previous_tag }}
         run: |
           failed=0
           : > "$RUNNER_TEMP/released-packages.txt"
@@ -157,3 +275,49 @@ jobs:
           retries: rapid
           token: ${{ secrets.SLACK_BOT_TOKEN }}
           payload-file-path: ${{ runner.temp }}/release-notification.json
+
+  notify-failure:
+    name: Notify Slack on release failure
+    needs: [test, deploy-npm]
+    if: ${{ failure() && github.ref_type == 'tag' && startsWith(github.ref_name, 'v') }}
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+    steps:
+      - name: Harden the runner (Audit all outbound calls)
+        uses: step-security/harden-runner@e14015d583714f6e62063499dc959a02595150a1 # v2.21.1
+        with:
+          egress-policy: audit
+
+      - name: Prepare failure notification
+        env:
+          SLACK_CHANNEL_ID: ${{ secrets.SLACK_RELEASE_CHANNEL_ID }}
+          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_URL: ${{ github.event.release.html_url }}
+          RUN_URL: ${{ format('https://github.com/{0}/actions/runs/{1}', github.repository, github.run_id) }}
+          TEST_RESULT: ${{ needs.test.result }}
+        run: |
+          if [[ "$TEST_RESULT" != "success" ]]; then
+            detail="Pre-publish checks failed ($TEST_RESULT); nothing was published to npm. Check the workflow run, then re-run failed jobs if transient or cut the next release after fixing."
+          else
+            detail="npm deployment or verification failed. Check the workflow run and use Re-run failed jobs after fixing the issue."
+          fi
+
+          jq -n \
+            --arg channel "$SLACK_CHANNEL_ID" \
+            --arg tag "$RELEASE_TAG" \
+            --arg detail "$detail" \
+            --arg release_url "$RELEASE_URL" \
+            --arg run_url "$RUN_URL" \
+            '{channel: $channel, text: (":x: *React Native SDK release " + $tag + " failed.*\n" + $detail + "\n<" + $run_url + "|Workflow run> | <" + $release_url + "|Release notes>"), unfurl_links: false, unfurl_media: false}' \
+            > "$RUNNER_TEMP/failure-notification.json"
+
+      - name: Send failure message to Slack channel
+        continue-on-error: true
+        uses: slackapi/slack-github-action@dcb1066f776dd043e64d0e8ba94ca15cc7e1875d # v4.0.0
+        with:
+          method: chat.postMessage
+          retries: rapid
+          token: ${{ secrets.SLACK_BOT_TOKEN }}
+          payload-file-path: ${{ runner.temp }}/failure-notification.json
