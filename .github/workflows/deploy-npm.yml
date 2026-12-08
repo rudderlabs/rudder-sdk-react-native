@@ -275,3 +275,49 @@ jobs:
           retries: rapid
           token: ${{ secrets.SLACK_BOT_TOKEN }}
           payload-file-path: ${{ runner.temp }}/release-notification.json
+
+  notify-failure:
+    name: Notify Slack on release failure
+    needs: [test, deploy-npm]
+    if: ${{ failure() && github.ref_type == 'tag' && startsWith(github.ref_name, 'v') }}
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+    steps:
+      - name: Harden the runner (Audit all outbound calls)
+        uses: step-security/harden-runner@e14015d583714f6e62063499dc959a02595150a1 # v2.21.1
+        with:
+          egress-policy: audit
+
+      - name: Prepare failure notification
+        env:
+          SLACK_CHANNEL_ID: ${{ secrets.SLACK_RELEASE_CHANNEL_ID }}
+          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_URL: ${{ github.event.release.html_url }}
+          RUN_URL: ${{ format('https://github.com/{0}/actions/runs/{1}', github.repository, github.run_id) }}
+          TEST_RESULT: ${{ needs.test.result }}
+        run: |
+          if [[ "$TEST_RESULT" == "failure" ]]; then
+            detail="Pre-publish unit tests failed; nothing was published to npm. Fix the issue and cut the next release (or re-run failed jobs if transient)."
+          else
+            detail="npm deployment or verification failed. Check the workflow run and use Re-run failed jobs after fixing the issue."
+          fi
+
+          jq -n \
+            --arg channel "$SLACK_CHANNEL_ID" \
+            --arg tag "$RELEASE_TAG" \
+            --arg detail "$detail" \
+            --arg release_url "$RELEASE_URL" \
+            --arg run_url "$RUN_URL" \
+            '{channel: $channel, text: (":x: *React Native SDK release " + $tag + " failed.*\n" + $detail + "\n<" + $run_url + "|Workflow run> | <" + $release_url + "|Release notes>"), unfurl_links: false, unfurl_media: false}' \
+            > "$RUNNER_TEMP/failure-notification.json"
+
+      - name: Send failure message to Slack channel
+        continue-on-error: true
+        uses: slackapi/slack-github-action@dcb1066f776dd043e64d0e8ba94ca15cc7e1875d # v4.0.0
+        with:
+          method: chat.postMessage
+          retries: rapid
+          token: ${{ secrets.SLACK_BOT_TOKEN }}
+          payload-file-path: ${{ runner.temp }}/failure-notification.json

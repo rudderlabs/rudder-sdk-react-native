@@ -15,6 +15,10 @@ const publish = steps.find((step) => step.name === 'Build and publish changed pa
 const verify = steps.find((step) => step.id === 'verify');
 const prepare = steps.find((step) => step.name === 'Prepare release notification');
 const send = steps.find((step) => step.with?.method === 'chat.postMessage');
+const failureJob = workflow.jobs['notify-failure'];
+const failureSteps = failureJob.steps;
+const prepareFailure = failureSteps.find((step) => step.name === 'Prepare failure notification');
+const sendFailure = failureSteps.find((step) => step.with?.method === 'chat.postMessage');
 
 function fixture(t, versions, missing = '') {
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'rn-notification-test-'));
@@ -71,10 +75,52 @@ test('one notification follows verification and requires changed packages', () =
   assert.equal(send.if, prepare.if);
   assert.equal(send.with['payload-file-path'], '${{ runner.temp }}/release-notification.json');
   assert.equal(send.with['payload-templated'], undefined);
-  const notifications = Object.values(workflow.jobs)
-    .flatMap((job) => job.steps || [])
-    .filter((step) => step.with?.method === 'chat.postMessage');
-  assert.equal(notifications.length, 1);
+  const deployNotifications = steps.filter((step) => step.with?.method === 'chat.postMessage');
+  assert.equal(deployNotifications.length, 1);
+  assert.deepEqual(failureJob.needs, ['test', 'deploy-npm']);
+  assert.match(failureJob.if, /failure\(\)/);
+  assert.equal(
+    sendFailure.with['payload-file-path'],
+    '${{ runner.temp }}/failure-notification.json',
+  );
+});
+
+test('failure notification reports unit test and deploy failures without link previews', (t) => {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'rn-failure-notification-test-'));
+  t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
+
+  for (const [testResult, expectedText] of [
+    ['failure', 'Pre-publish unit tests failed; nothing was published to npm.'],
+    ['success', 'npm deployment or verification failed.'],
+  ]) {
+    const res = spawnSync(
+      'bash',
+      ['--noprofile', '--norc', '-e', '-o', 'pipefail', '-c', prepareFailure.run],
+      {
+        cwd,
+        env: {
+          ...process.env,
+          RUNNER_TEMP: cwd,
+          SLACK_CHANNEL_ID: 'test-channel',
+          RELEASE_TAG: 'v2.46.0',
+          RELEASE_URL: 'https://github.com/rudderlabs/rudder-sdk-react-native/releases/tag/v2.46.0',
+          RUN_URL: 'https://github.com/rudderlabs/rudder-sdk-react-native/actions/runs/12345',
+          TEST_RESULT: testResult,
+        },
+        encoding: 'utf8',
+      },
+    );
+    assert.equal(res.status, 0, res.stderr);
+    const payload = JSON.parse(
+      fs.readFileSync(path.join(cwd, 'failure-notification.json'), 'utf8'),
+    );
+    assert.equal(payload.channel, 'test-channel');
+    assert.equal(payload.unfurl_links, false);
+    assert.equal(payload.unfurl_media, false);
+    assert.ok(payload.text.includes('v2.46.0'));
+    assert.ok(payload.text.includes(expectedText));
+    assert.ok(payload.text.includes('/actions/runs/12345|Workflow run>'));
+  }
 });
 
 for (const versions of [['3.2.1'], ['3.2.1', '1.2.0', '1.0.0']]) {
@@ -122,9 +168,15 @@ test('verification includes already-published packages and resets its message on
   assert.equal(f.payload().text.match(/• /g).length, 1);
 });
 
-test('test and deploy jobs check out the exact release commit SHA', () => {
+test('test and deploy jobs check out the exact release commit SHA and run unit tests', () => {
   const testCheckout = testSteps.find((step) => step.uses?.startsWith('actions/checkout@'));
   const deployCheckout = steps.find((step) => step.uses?.startsWith('actions/checkout@'));
+  const unitTestStep = testSteps.find(
+    (step) => typeof step.run === 'string' && /\bnpm run test:ci\b/.test(step.run),
+  );
+  assert.ok(unitTestStep, 'test job must run `npm run test:ci`');
+  assert.equal(unitTestStep['continue-on-error'], undefined);
+  assert.ok(testSteps.indexOf(unitTestStep) < testSteps.indexOf(range));
   assert.equal(workflow.jobs['deploy-npm'].needs, 'test');
   assert.equal(workflow.jobs.test.outputs.previous_tag, '${{ steps.range.outputs.previous }}');
   assert.equal(testCheckout.with.ref, '${{ github.sha }}');
