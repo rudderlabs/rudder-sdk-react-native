@@ -298,8 +298,8 @@ jobs:
           RUN_URL: ${{ format('https://github.com/{0}/actions/runs/{1}', github.repository, github.run_id) }}
           TEST_RESULT: ${{ needs.test.result }}
         run: |
-          if [[ "$TEST_RESULT" == "failure" ]]; then
-            detail="Pre-publish unit tests failed; nothing was published to npm. Fix the issue and cut the next release (or re-run failed jobs if transient)."
+          if [[ "$TEST_RESULT" != "success" ]]; then
+            detail="Pre-publish checks failed ($TEST_RESULT); nothing was published to npm. Check the workflow run, then re-run failed jobs if transient or cut the next release after fixing."
           else
             detail="npm deployment or verification failed. Check the workflow run and use Re-run failed jobs after fixing the issue."
           fi

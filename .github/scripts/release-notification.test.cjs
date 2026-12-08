@@ -90,7 +90,7 @@ test('failure notification reports unit test and deploy failures without link pr
   t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
 
   for (const [testResult, expectedText] of [
-    ['failure', 'Pre-publish unit tests failed; nothing was published to npm.'],
+    ['failure', 'Pre-publish checks failed (failure); nothing was published to npm.'],
     ['success', 'npm deployment or verification failed.'],
   ]) {
     const res = spawnSync(
