@@ -17,7 +17,12 @@
     },
     "@nx/jest:jest": {
       "dependsOn": ["^test"],
-      "inputs": ["default", "^production", "{workspaceRoot}/jest.preset.js"],
+      "inputs": [
+        "default",
+        "^production",
+        "{workspaceRoot}/jest.preset.js",
+        "{workspaceRoot}/tools/test/**/*"
+      ],
       "cache": true,
       "options": {
         "passWithNoTests": true
