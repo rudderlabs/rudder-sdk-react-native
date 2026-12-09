@@ -1,5 +1,23 @@
 # Changelog
 
+## [2.48.0](https://github.com/rudderlabs/rudder-sdk-react-native/compare/v2.47.0...v2.48.0) (2026-12-09)
+
+
+### Bug Fixes
+
+* **android:** skip agp 8.7.2 classpath when the host project provides agp ([#780](https://github.com/rudderlabs/rudder-sdk-react-native/issues/780)) ([b11f2cb](https://github.com/rudderlabs/rudder-sdk-react-native/commit/b11f2cbb13f00eb0ac626405f080bc939ea79f72))
+* **clevertap:** remove unused android gson dependency ([#806](https://github.com/rudderlabs/rudder-sdk-react-native/issues/806)) ([028b39c](https://github.com/rudderlabs/rudder-sdk-react-native/commit/028b39c65d2d8833a0aa48e4a0eccdb213881c5b))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @rudderstack/rudder-integration-clevertap-react-native bumped from file:libs/rudder-integration-clevertap-react-native to 2.0.1
+    * @rudderstack/rudder-integration-firebase-react-native bumped from file:libs/rudder-integration-firebase-react-native to 2.4.1
+    * @rudderstack/rudder-integration-sprig-react-native bumped from file:libs/rudder-integration-sprig-react-native to 1.1.1
+    * @rudderstack/rudder-sdk-react-native bumped from file:./libs/sdk to 3.3.1
+
 ## [2.47.0](https://github.com/rudderlabs/rudder-sdk-react-native/compare/v2.46.0...v2.47.0) (2026-12-01)
 
 

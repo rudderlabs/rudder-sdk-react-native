@@ -2,6 +2,13 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [2.0.1](https://github.com/rudderlabs/rudder-sdk-react-native/compare/rudder-integration-clevertap-react-native@2.0.0...rudder-integration-clevertap-react-native@2.0.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* **clevertap:** remove unused android gson dependency ([#806](https://github.com/rudderlabs/rudder-sdk-react-native/issues/806)) ([028b39c](https://github.com/rudderlabs/rudder-sdk-react-native/commit/028b39c65d2d8833a0aa48e4a0eccdb213881c5b))
+
 ## [2.0.0](https://github.com/rudderlabs/rudder-sdk-react-native/compare/rudder-integration-clevertap-react-native@1.4.1...rudder-integration-clevertap-react-native@2.0.0) (2026-12-01)
 
 
