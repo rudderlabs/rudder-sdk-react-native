@@ -39,6 +39,17 @@ subprojects { subproject ->
         because 'Resolve vulnerable org.json:json 20250517 pulled by expo-manifests and expo-modules-core unit tests (GHSA-ghc9-756g-vrcv)'
       }
     }
+    if (config.name in ['api', 'implementation', 'debugImplementation', 'debugOptimizedImplementation', 'testImplementation']) {
+      subproject.dependencies.constraints.add(config.name, 'commons-io:commons-io:2.16.1') {
+        because 'Resolve vulnerable commons-io 1.4/2.6 pulled by expo-file-system and expo-dev-launcher (CVE-2021-29425, CVE-2024-47554)'
+      }
+      subproject.dependencies.constraints.add(config.name, 'com.squareup.okhttp3:okhttp:4.12.0') {
+        because 'Upgrade OkHttp 4.9.2/3.14.9 in Expo and integration subprojects to resolve vulnerable okhttp 3.14.9, okio 2.8.0/2.9.0/1.17.2, and kotlin-stdlib 1.4.10 (CVE-2021-0341, CVE-2023-3635, CVE-2020-29582, CVE-2022-24329)'
+      }
+      subproject.dependencies.constraints.add(config.name, 'com.squareup.okhttp3:okhttp-urlconnection:4.12.0') {
+        because 'Align okhttp-urlconnection with OkHttp 4.12.0 to eliminate transitive kotlin-stdlib 1.4.10 (CVE-2020-29582, CVE-2022-24329)'
+      }
+    }
   }
 }
 
