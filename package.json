@@ -158,7 +158,7 @@
     "minimatch": "10.2.4",
     "glob@14": {
       ".": "$glob",
-      "minimatch": "11.0.5"
+      "minimatch": "11.0.10"
     },
     "@jest/reporters@30": {
       "glob": "$glob"
