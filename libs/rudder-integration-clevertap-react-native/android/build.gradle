@@ -32,7 +32,6 @@ dependencies {
     implementation project(path: ':rudderstack_rudder-sdk-react-native')  // From node_modules
     implementation 'com.rudderstack.android.sdk:core:[1.13.0, 2.0.0)'
     implementation 'com.rudderstack.android.integration:clevertap:[1.1.0,2.0)'
-    implementation 'com.google.code.gson:gson:2.8.6'
 
     // clevertap dependencies
     implementation 'com.clevertap.android:clevertap-android-sdk:4.0.0'
