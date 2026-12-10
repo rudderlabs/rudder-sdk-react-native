@@ -230,24 +230,6 @@ jobs:
             exit 1
           fi
 
-          timeout_raw="${VERIFY_TIMEOUT_SECONDS:-600}"
-          interval_raw="${VERIFY_POLL_INTERVAL_SECONDS:-30}"
-          if [[ ! "$timeout_raw" =~ ^[0-9]+$ ]]; then
-            echo "Invalid VERIFY_TIMEOUT_SECONDS: $timeout_raw" >&2
-            exit 1
-          fi
-          if [[ ! "$interval_raw" =~ ^[0-9]+$ ]]; then
-            echo "Invalid VERIFY_POLL_INTERVAL_SECONDS: $interval_raw" >&2
-            exit 1
-          fi
-
-          timeout_seconds=$((10#$timeout_raw))
-          poll_interval_seconds=$((10#$interval_raw))
-          if (( timeout_seconds > 0 && poll_interval_seconds == 0 )); then
-            echo "VERIFY_POLL_INTERVAL_SECONDS must be at least 1 when VERIFY_TIMEOUT_SECONDS > 0." >&2
-            exit 1
-          fi
-
           : > "$RUNNER_TEMP/released-packages.txt"
           err_file="$RUNNER_TEMP/npm-view.err"
           trap 'rm -f "$err_file"' EXIT
@@ -322,11 +304,11 @@ jobs:
                 echo "$spec returned unexpected version output from npm: ${trimmed_out:-empty}." >&2
               elif grep -Eq 'E404|404 Not Found' <<< "$err"$'\n'"$out"; then
                 package_last_error[$i]="not live on npm yet (404)"
-                echo "$spec is not live on npm yet (attempt $attempt, elapsed ${SECONDS}s/${timeout_seconds}s)."
+                echo "$spec is not live on npm yet (attempt $attempt, elapsed ${SECONDS}s/${VERIFY_TIMEOUT_SECONDS}s)."
               else
                 detail="${err:-$out}"
                 package_last_error[$i]="npm query failed: ${detail:-exit status $status}"
-                echo "Failed to query npm for $spec (attempt $attempt, elapsed ${SECONDS}s/${timeout_seconds}s): ${detail:-exit status $status}" >&2
+                echo "Failed to query npm for $spec (attempt $attempt, elapsed ${SECONDS}s/${VERIFY_TIMEOUT_SECONDS}s): ${detail:-exit status $status}" >&2
               fi
 
               pending=$((pending + 1))
@@ -336,7 +318,7 @@ jobs:
               break
             fi
 
-            remaining=$((timeout_seconds - SECONDS))
+            remaining=$((VERIFY_TIMEOUT_SECONDS - SECONDS))
             if (( remaining <= 0 )); then
               echo "Timed out after ${SECONDS}s waiting for $pending package(s) to become live on npm:" >&2
               for (( i = 0; i < total_packages; i++ )); do
@@ -347,7 +329,7 @@ jobs:
               exit 1
             fi
 
-            sleep_seconds=$poll_interval_seconds
+            sleep_seconds=$VERIFY_POLL_INTERVAL_SECONDS
             if (( remaining < sleep_seconds )); then
               sleep_seconds=$remaining
             fi

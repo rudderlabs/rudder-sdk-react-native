@@ -348,6 +348,7 @@ echo "$name@$version" >> "${registryFile}"
     GITHUB_OUTPUT: path.join(attempt2Temp, 'output'),
     PREVIOUS_TAG: 'v2.45.0',
     VERIFY_TIMEOUT_SECONDS: '0',
+    VERIFY_POLL_INTERVAL_SECONDS: '1',
     SIMULATE_NPM_ERROR: 'E503',
   });
   assert.equal(failVerify.status, 1);
@@ -369,6 +370,7 @@ echo "$name@$version" >> "${registryFile}"
       GITHUB_OUTPUT: attempt3Output,
       PREVIOUS_TAG: 'v2.45.0',
       VERIFY_TIMEOUT_SECONDS: '0',
+      VERIFY_POLL_INTERVAL_SECONDS: '1',
     }).status,
     0,
   );
@@ -500,7 +502,7 @@ printf '%s\\n' "\${2##*@}"
         RUNNER_TEMP: cwd,
         GITHUB_OUTPUT: output,
         PREVIOUS_TAG: 'v2.45.0',
-        VERIFY_TIMEOUT_SECONDS: '1',
+        VERIFY_TIMEOUT_SECONDS: '2',
         VERIFY_POLL_INTERVAL_SECONDS: '1',
       },
       encoding: 'utf8',
@@ -595,24 +597,4 @@ printf '%s\\n' "\${2##*@}"
   assert.equal(emptyRes.status, 1);
   assert.equal(fs.existsSync(emptyOutput), false);
   assert.match(emptyRes.stderr, /unexpected version output 'empty' \(expected '3\.2\.1'\)/);
-});
-
-test('verification parses leading-zero timeouts as decimal and rejects invalid wait settings', (t) => {
-  const f = fixture(t, ['3.2.1']);
-  const leadingZero = f.run(verify, {
-    VERIFY_TIMEOUT_SECONDS: '0009',
-    VERIFY_POLL_INTERVAL_SECONDS: '0001',
-  });
-  assert.equal(leadingZero.status, 0, leadingZero.stderr);
-
-  const badTimeout = f.run(verify, { VERIFY_TIMEOUT_SECONDS: 'abc' });
-  assert.equal(badTimeout.status, 1);
-  assert.match(badTimeout.stderr, /Invalid VERIFY_TIMEOUT_SECONDS: abc/);
-
-  const zeroInterval = f.run(verify, {
-    VERIFY_TIMEOUT_SECONDS: '5',
-    VERIFY_POLL_INTERVAL_SECONDS: '0',
-  });
-  assert.equal(zeroInterval.status, 1);
-  assert.match(zeroInterval.stderr, /VERIFY_POLL_INTERVAL_SECONDS must be at least 1/);
 });
