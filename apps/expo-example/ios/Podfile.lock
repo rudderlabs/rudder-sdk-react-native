@@ -2153,7 +2153,7 @@ PODS:
     - React-utils (= 0.83.6)
     - ReactNativeDependencies
   - ReactNativeDependencies (0.83.6)
-  - RNRudderSdk (3.3.0):
+  - RNRudderSdk (3.3.1):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -2214,7 +2214,7 @@ PODS:
     - React
     - RNRudderSdk
     - Rudder-Braze (~> 4.5)
-  - rudder-integration-clevertap-react-native (2.0.0):
+  - rudder-integration-clevertap-react-native (2.0.1):
     - CleverTap-iOS-SDK
     - React
     - RNRudderSdk
@@ -2223,7 +2223,7 @@ PODS:
     - React
     - RNRudderSdk
     - Rudder-Facebook (< 3.0.0, >= 2.2.1)
-  - rudder-integration-firebase-react-native (2.4.0):
+  - rudder-integration-firebase-react-native (2.4.1):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -2751,7 +2751,7 @@ SPEC CHECKSUMS:
   ReactCodegen: 169fa6c4ad3c3065f98fa2364bf95e9a21c3afec
   ReactCommon: ba28cd4e7d9e24014d2772a80e32da020c732b00
   ReactNativeDependencies: 9725ae3750f020bb60535edce91a459e4597730c
-  RNRudderSdk: e64a87de2f6af1ff8444e7060c145a3f5fb30ca4
+  RNRudderSdk: 5f233fc47a0d1933b1f4ab76f186a29b62b13259
   Rudder: 205d2e922433aeb19786a22ee546e4c7ad20943c
   Rudder-Amplitude: 0ba24cf34885fd1c340503bf0826bad80bf323b3
   Rudder-AppCenter: 39db2d283164a325c60996aae5ef3aec4fac7b19
@@ -2764,9 +2764,9 @@ SPEC CHECKSUMS:
   rudder-integration-appcenter-react-native: 26a8d4844814f91088acc1dbd81de5f80e79501d
   rudder-integration-appsflyer-react-native: 432388c7bddc89af69e452c8e6d090e1728e19d3
   rudder-integration-braze-react-native: 943fb918e1e5353e7eb4b053860d62a687c8e518
-  rudder-integration-clevertap-react-native: 58874765c1256f73904f4d532bd5d4f9b501ee83
+  rudder-integration-clevertap-react-native: 0a2e77c549da532629446bfc8b8e08eaf1e6dcb0
   rudder-integration-facebook-react-native: e713a37be10f6e0ac506a3f85ee7308ab3928085
-  rudder-integration-firebase-react-native: 7bdefa7c05d523d7940868f32e729126c506b119
+  rudder-integration-firebase-react-native: 5e1fa266528f477c8a5519f77758147834a90928
   rudder-integration-moengage-react-native: 6c677cf5cbf9c0ad651da895f93f31d3f3a1148a
   rudder-integration-singular-react-native: 53d41cbec10c296b0cd0610f1ec6e5cc2b66001e
   Rudder-Moengage: ed5eb0d4788470c3349ea86e034f417e7778fe35
