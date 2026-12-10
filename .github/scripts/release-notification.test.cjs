@@ -40,7 +40,14 @@ function fixture(t, versions, missing = '') {
   });
   fs.writeFileSync(
     path.join(bin, 'npm'),
-    '#!/bin/bash\n[[ "$1" == view && "$3" == version ]] || exit 2\n[[ "$2" != "$MISSING_PACKAGE" ]]\n',
+    `#!/bin/bash
+[[ "$1" == view && "$3" == version ]] || exit 2
+if [[ "$2" == "$MISSING_PACKAGE" ]]; then
+  echo "npm error code E404" >&2
+  exit 1
+fi
+printf '%s\\n' "\${2##*@}"
+`,
     { mode: 0o755 },
   );
   const output = path.join(cwd, 'output');
@@ -50,14 +57,16 @@ function fixture(t, versions, missing = '') {
     RUNNER_TEMP: cwd,
     GITHUB_OUTPUT: output,
     PREVIOUS_TAG: 'v2.45.0',
+    VERIFY_TIMEOUT_SECONDS: '0',
+    VERIFY_POLL_INTERVAL_SECONDS: '1',
     MISSING_PACKAGE: missing,
     SLACK_CHANNEL_ID: 'test-channel',
     RELEASE_URL: 'https://github.com/rudderlabs/rudder-sdk-react-native/releases/tag/v2.46.0',
   };
-  const run = (step) =>
+  const run = (step, extraEnv = {}) =>
     spawnSync('bash', ['--noprofile', '--norc', '-e', '-o', 'pipefail', '-c', step.run], {
       cwd,
-      env,
+      env: { ...env, ...extraEnv },
       encoding: 'utf8',
     });
   return {
@@ -71,6 +80,9 @@ test('one notification follows verification and requires changed packages', () =
   assert.ok(steps.indexOf(verify) < steps.indexOf(prepare));
   assert.ok(steps.indexOf(prepare) < steps.indexOf(send));
   assert.equal(verify['continue-on-error'], undefined);
+  assert.equal(verify['timeout-minutes'], 15);
+  assert.equal(verify.env.VERIFY_TIMEOUT_SECONDS, '600');
+  assert.equal(verify.env.VERIFY_POLL_INTERVAL_SECONDS, '30');
   assert.equal(prepare.if, "steps.verify.outputs.has_packages == 'true'");
   assert.equal(send.if, prepare.if);
   assert.equal(send.with['payload-file-path'], '${{ runner.temp }}/release-notification.json');
@@ -254,7 +266,7 @@ if [[ -n "$SIMULATE_NPM_ERROR" && ( -z "$SIMULATE_NPM_ERROR_SPEC" || "$2" == "$S
   exit 1
 fi
 if grep -Fxq "$2" "${registryFile}"; then
-  echo "$2"
+  printf '%s\\n' "\${2##*@}"
   exit 0
 fi
 echo "npm error code E404" >&2
@@ -335,9 +347,12 @@ echo "$name@$version" >> "${registryFile}"
     RUNNER_TEMP: attempt2Temp,
     GITHUB_OUTPUT: path.join(attempt2Temp, 'output'),
     PREVIOUS_TAG: 'v2.45.0',
+    VERIFY_TIMEOUT_SECONDS: '0',
+    VERIFY_POLL_INTERVAL_SECONDS: '1',
     SIMULATE_NPM_ERROR: 'E503',
   });
   assert.equal(failVerify.status, 1);
+  assert.match(failVerify.stderr, /npm query failed:.*E503/);
 
   const attempt3Temp = fs.mkdtempSync(path.join(cwd, 'attempt3-'));
   const attempt3Output = path.join(attempt3Temp, 'output');
@@ -354,6 +369,8 @@ echo "$name@$version" >> "${registryFile}"
       RUNNER_TEMP: attempt3Temp,
       GITHUB_OUTPUT: attempt3Output,
       PREVIOUS_TAG: 'v2.45.0',
+      VERIFY_TIMEOUT_SECONDS: '0',
+      VERIFY_POLL_INTERVAL_SECONDS: '1',
     }).status,
     0,
   );
@@ -365,4 +382,219 @@ echo "$name@$version" >> "${registryFile}"
   assert.ok(payload.text.includes('@rudderstack/package-0 3.2.1'));
   assert.ok(payload.text.includes('@rudderstack/package-1 1.3.0'));
   assert.ok(!payload.text.includes('@rudderstack/package-2'));
+});
+
+test('verification retries delayed packages, ignores stderr notices, and preserves sorted order', (t) => {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'rn-verify-retry-test-'));
+  t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
+  const bin = path.join(cwd, 'bin');
+  const callsFile = path.join(cwd, 'calls.txt');
+  fs.mkdirSync(bin);
+  fs.writeFileSync(callsFile, '');
+
+  [
+    { name: '@rudderstack/package-0', version: '3.2.1' },
+    { name: '@rudderstack/package-1', version: '1.2.0' },
+  ].forEach((pkg, index) => {
+    const dir = path.join(cwd, 'libs', `package-${index}`);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'project.json'), JSON.stringify({ targets: { deploy: {} } }));
+    fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify(pkg));
+  });
+
+  fs.writeFileSync(path.join(bin, 'git'), '#!/bin/bash\nprintf \'{"version":"1.0.0"}\\n\'\n', {
+    mode: 0o755,
+  });
+  fs.writeFileSync(
+    path.join(bin, 'npm'),
+    `#!/bin/bash
+[[ "$1" == view && "$3" == version ]] || exit 2
+echo "$2" >> "${callsFile}"
+count=$(grep -Fxc "$2" "${callsFile}")
+if [[ "$2" == "@rudderstack/package-0@3.2.1" && "$count" -lt 3 ]]; then
+  echo "npm error code E404" >&2
+  exit 1
+fi
+echo "npm notice New major version of npm available!" >&2
+printf '%s\\n' "\${2##*@}"
+`,
+    { mode: 0o755 },
+  );
+
+  const output = path.join(cwd, 'output');
+  const res = spawnSync(
+    'bash',
+    ['--noprofile', '--norc', '-e', '-o', 'pipefail', '-c', verify.run],
+    {
+      cwd,
+      env: {
+        ...process.env,
+        PATH: `${bin}:${process.env.PATH}`,
+        RUNNER_TEMP: cwd,
+        GITHUB_OUTPUT: output,
+        PREVIOUS_TAG: 'v2.45.0',
+        VERIFY_TIMEOUT_SECONDS: '5',
+        VERIFY_POLL_INTERVAL_SECONDS: '1',
+      },
+      encoding: 'utf8',
+    },
+  );
+  assert.equal(res.status, 0, res.stderr);
+  assert.equal(fs.readFileSync(output, 'utf8'), 'has_packages=true\n');
+
+  const calls = fs.readFileSync(callsFile, 'utf8').trim().split('\n');
+  assert.equal(calls.filter((line) => line === '@rudderstack/package-1@1.2.0').length, 1);
+  assert.equal(calls.filter((line) => line === '@rudderstack/package-0@3.2.1').length, 3);
+
+  const releasedLines = fs
+    .readFileSync(path.join(cwd, 'released-packages.txt'), 'utf8')
+    .trim()
+    .split('\n');
+  assert.equal(releasedLines.length, 2);
+  assert.match(releasedLines[0], /@rudderstack\/package-0 3\.2\.1/);
+  assert.match(releasedLines[1], /@rudderstack\/package-1 1\.2\.0/);
+});
+
+test('verification times out cleanly when a package stays 404 past the deadline', (t) => {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'rn-verify-timeout-test-'));
+  t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
+  const bin = path.join(cwd, 'bin');
+  const callsFile = path.join(cwd, 'calls.txt');
+  fs.mkdirSync(bin);
+  fs.writeFileSync(callsFile, '');
+
+  [
+    { name: '@rudderstack/package-0', version: '3.2.1' },
+    { name: '@rudderstack/package-1', version: '1.2.0' },
+  ].forEach((pkg, index) => {
+    const dir = path.join(cwd, 'libs', `package-${index}`);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'project.json'), JSON.stringify({ targets: { deploy: {} } }));
+    fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify(pkg));
+  });
+
+  fs.writeFileSync(path.join(bin, 'git'), '#!/bin/bash\nprintf \'{"version":"1.0.0"}\\n\'\n', {
+    mode: 0o755,
+  });
+  fs.writeFileSync(
+    path.join(bin, 'npm'),
+    `#!/bin/bash
+[[ "$1" == view && "$3" == version ]] || exit 2
+echo "$2" >> "${callsFile}"
+if [[ "$2" == "@rudderstack/package-1@1.2.0" ]]; then
+  echo "npm error code E404" >&2
+  exit 1
+fi
+printf '%s\\n' "\${2##*@}"
+`,
+    { mode: 0o755 },
+  );
+
+  const output = path.join(cwd, 'output');
+  const res = spawnSync(
+    'bash',
+    ['--noprofile', '--norc', '-e', '-o', 'pipefail', '-c', verify.run],
+    {
+      cwd,
+      env: {
+        ...process.env,
+        PATH: `${bin}:${process.env.PATH}`,
+        RUNNER_TEMP: cwd,
+        GITHUB_OUTPUT: output,
+        PREVIOUS_TAG: 'v2.45.0',
+        VERIFY_TIMEOUT_SECONDS: '2',
+        VERIFY_POLL_INTERVAL_SECONDS: '1',
+      },
+      encoding: 'utf8',
+    },
+  );
+  assert.equal(res.status, 1);
+  assert.equal(fs.existsSync(output), false);
+  assert.match(res.stderr, /Timed out after .*waiting for 1 package\(s\)/);
+  assert.match(res.stderr, /@rudderstack\/package-1@1\.2\.0: not live on npm yet \(404\)/);
+
+  const calls = fs.readFileSync(callsFile, 'utf8').trim().split('\n');
+  assert.ok(calls.filter((line) => line === '@rudderstack/package-1@1.2.0').length >= 2);
+});
+
+test('verification retries transient npm query errors and fails closed on unexpected version output', (t) => {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'rn-verify-error-test-'));
+  t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
+  const bin = path.join(cwd, 'bin');
+  const callsFile = path.join(cwd, 'calls.txt');
+  fs.mkdirSync(bin);
+  fs.writeFileSync(callsFile, '');
+
+  const dir = path.join(cwd, 'libs', 'package-0');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'project.json'), JSON.stringify({ targets: { deploy: {} } }));
+  fs.writeFileSync(
+    path.join(dir, 'package.json'),
+    JSON.stringify({ name: '@rudderstack/package-0', version: '3.2.1' }),
+  );
+
+  fs.writeFileSync(path.join(bin, 'git'), '#!/bin/bash\nprintf \'{"version":"1.0.0"}\\n\'\n', {
+    mode: 0o755,
+  });
+  fs.writeFileSync(
+    path.join(bin, 'npm'),
+    `#!/bin/bash
+[[ "$1" == view && "$3" == version ]] || exit 2
+echo "$2" >> "${callsFile}"
+if [[ "$MODE" == "empty" ]]; then
+  exit 0
+fi
+count=$(grep -Fxc "$2" "${callsFile}")
+if [[ "$count" -eq 1 ]]; then
+  echo "npm error code E503" >&2
+  exit 1
+fi
+printf '%s\\n' "\${2##*@}"
+`,
+    { mode: 0o755 },
+  );
+
+  const output = path.join(cwd, 'output');
+  const recovered = spawnSync(
+    'bash',
+    ['--noprofile', '--norc', '-e', '-o', 'pipefail', '-c', verify.run],
+    {
+      cwd,
+      env: {
+        ...process.env,
+        PATH: `${bin}:${process.env.PATH}`,
+        RUNNER_TEMP: cwd,
+        GITHUB_OUTPUT: output,
+        PREVIOUS_TAG: 'v2.45.0',
+        VERIFY_TIMEOUT_SECONDS: '3',
+        VERIFY_POLL_INTERVAL_SECONDS: '1',
+      },
+      encoding: 'utf8',
+    },
+  );
+  assert.equal(recovered.status, 0, recovered.stderr);
+  assert.equal(fs.readFileSync(output, 'utf8'), 'has_packages=true\n');
+
+  const emptyOutput = path.join(cwd, 'empty-output');
+  const emptyRes = spawnSync(
+    'bash',
+    ['--noprofile', '--norc', '-e', '-o', 'pipefail', '-c', verify.run],
+    {
+      cwd,
+      env: {
+        ...process.env,
+        PATH: `${bin}:${process.env.PATH}`,
+        RUNNER_TEMP: cwd,
+        GITHUB_OUTPUT: emptyOutput,
+        PREVIOUS_TAG: 'v2.45.0',
+        VERIFY_TIMEOUT_SECONDS: '0',
+        VERIFY_POLL_INTERVAL_SECONDS: '1',
+        MODE: 'empty',
+      },
+      encoding: 'utf8',
+    },
+  );
+  assert.equal(emptyRes.status, 1);
+  assert.equal(fs.existsSync(emptyOutput), false);
+  assert.match(emptyRes.stderr, /unexpected version output 'empty' \(expected '3\.2\.1'\)/);
 });
