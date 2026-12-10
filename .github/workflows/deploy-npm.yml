@@ -219,35 +219,148 @@ jobs:
 
       - name: Verify changed package versions on npm
         id: verify
+        timeout-minutes: 15
         env:
           PREVIOUS_TAG: ${{ needs.test.outputs.previous_tag }}
+          VERIFY_TIMEOUT_SECONDS: '600'
+          VERIFY_POLL_INTERVAL_SECONDS: '30'
         run: |
-          failed=0
+          if [[ -z "${PREVIOUS_TAG:-}" ]]; then
+            echo "PREVIOUS_TAG is required." >&2
+            exit 1
+          fi
+
+          timeout_raw="${VERIFY_TIMEOUT_SECONDS:-600}"
+          interval_raw="${VERIFY_POLL_INTERVAL_SECONDS:-30}"
+          if [[ ! "$timeout_raw" =~ ^[0-9]+$ ]]; then
+            echo "Invalid VERIFY_TIMEOUT_SECONDS: $timeout_raw" >&2
+            exit 1
+          fi
+          if [[ ! "$interval_raw" =~ ^[0-9]+$ ]]; then
+            echo "Invalid VERIFY_POLL_INTERVAL_SECONDS: $interval_raw" >&2
+            exit 1
+          fi
+
+          timeout_seconds=$((10#$timeout_raw))
+          poll_interval_seconds=$((10#$interval_raw))
+          if (( timeout_seconds > 0 && poll_interval_seconds == 0 )); then
+            echo "VERIFY_POLL_INTERVAL_SECONDS must be at least 1 when VERIFY_TIMEOUT_SECONDS > 0." >&2
+            exit 1
+          fi
+
           : > "$RUNNER_TEMP/released-packages.txt"
+          err_file="$RUNNER_TEMP/npm-view.err"
+          trap 'rm -f "$err_file"' EXIT
+
+          package_names=()
+          package_versions=()
+          package_verified=()
+          package_last_error=()
+
           while IFS= read -r project; do
             package_json="$(dirname "$project")/package.json"
             previous_version=$(git show "$PREVIOUS_TAG:$package_json" 2>/dev/null |
               jq -r '.version // empty' || true)
-            current_version=$(jq -r '.version' "$package_json")
+            current_version=$(jq -r '.version // empty' "$package_json")
+
+            if [[ -z "$current_version" ]]; then
+              echo "Missing version in $package_json." >&2
+              exit 1
+            fi
 
             if [[ "$previous_version" == "$current_version" ]]; then
               continue
             fi
 
             name=$(node -p "require('./$package_json').name")
-            if npm view "$name@$current_version" version >/dev/null 2>&1; then
-              echo "$name@$current_version is live on npm."
-              printf '• <https://www.npmjs.com/package/%s/v/%s|%s %s>\n' \
-                "$name" "$current_version" "$name" "$current_version" >> "$RUNNER_TEMP/released-packages.txt"
-            else
-              echo "$name@$current_version is not live on npm."
-              failed=1
+            if [[ -z "$name" || "$name" == "undefined" ]]; then
+              echo "Missing package name in $package_json." >&2
+              exit 1
             fi
+
+            package_names+=("$name")
+            package_versions+=("$current_version")
+            package_verified+=(0)
+            package_last_error+=("")
           done < <(grep -rl '"deploy"' --include=project.json libs | sort)
 
-          if [[ "$failed" != 0 ]]; then
-            exit "$failed"
+          total_packages=${#package_names[@]}
+          if (( total_packages == 0 )); then
+            exit 0
           fi
+
+          SECONDS=0
+          attempt=0
+          while true; do
+            attempt=$((attempt + 1))
+            pending=0
+
+            for (( i = 0; i < total_packages; i++ )); do
+              if [[ "${package_verified[$i]}" -eq 1 ]]; then
+                continue
+              fi
+
+              name="${package_names[$i]}"
+              version="${package_versions[$i]}"
+              spec="$name@$version"
+
+              set +e
+              out=$(npm view "$spec" version 2>"$err_file")
+              status=$?
+              set -e
+              err=$(cat "$err_file")
+
+              if [[ "$status" -eq 0 ]]; then
+                trimmed_out=$(printf '%s' "$out" | tr -d '[:space:]')
+                if [[ "$trimmed_out" == "$version" ]]; then
+                  echo "$spec is live on npm."
+                  package_verified[$i]=1
+                  package_last_error[$i]=""
+                  continue
+                fi
+                package_last_error[$i]="unexpected version output '${trimmed_out:-empty}' (expected '$version')"
+                echo "$spec returned unexpected version output from npm: ${trimmed_out:-empty}." >&2
+              elif grep -Eq 'E404|404 Not Found' <<< "$err"$'\n'"$out"; then
+                package_last_error[$i]="not live on npm yet (404)"
+                echo "$spec is not live on npm yet (attempt $attempt, elapsed ${SECONDS}s/${timeout_seconds}s)."
+              else
+                detail="${err:-$out}"
+                package_last_error[$i]="npm query failed: ${detail:-exit status $status}"
+                echo "Failed to query npm for $spec (attempt $attempt, elapsed ${SECONDS}s/${timeout_seconds}s): ${detail:-exit status $status}" >&2
+              fi
+
+              pending=$((pending + 1))
+            done
+
+            if (( pending == 0 )); then
+              break
+            fi
+
+            remaining=$((timeout_seconds - SECONDS))
+            if (( remaining <= 0 )); then
+              echo "Timed out after ${SECONDS}s waiting for $pending package(s) to become live on npm:" >&2
+              for (( i = 0; i < total_packages; i++ )); do
+                if [[ "${package_verified[$i]}" -eq 0 ]]; then
+                  echo "  - ${package_names[$i]}@${package_versions[$i]}: ${package_last_error[$i]}" >&2
+                fi
+              done
+              exit 1
+            fi
+
+            sleep_seconds=$poll_interval_seconds
+            if (( remaining < sleep_seconds )); then
+              sleep_seconds=$remaining
+            fi
+            echo "Waiting ${sleep_seconds}s before retrying npm verification for $pending remaining package(s)..."
+            sleep "$sleep_seconds"
+          done
+
+          for (( i = 0; i < total_packages; i++ )); do
+            name="${package_names[$i]}"
+            version="${package_versions[$i]}"
+            printf '• <https://www.npmjs.com/package/%s/v/%s|%s %s>\n' \
+              "$name" "$version" "$name" "$version" >> "$RUNNER_TEMP/released-packages.txt"
+          done
 
           if [[ -s "$RUNNER_TEMP/released-packages.txt" ]]; then
             echo "has_packages=true" >> "$GITHUB_OUTPUT"
