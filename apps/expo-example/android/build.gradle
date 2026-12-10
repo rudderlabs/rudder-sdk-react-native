@@ -33,6 +33,9 @@ subprojects { subproject ->
       subproject.dependencies.constraints.add(config.name, 'com.google.code.gson:gson:2.13.2') {
         because 'Resolve vulnerable gson 2.8.6 pulled by @expo/log-box (CVE-2022-25647)'
       }
+      subproject.dependencies.constraints.add(config.name, 'com.appsflyer:af-android-sdk:6.18.3') {
+        because 'Align compile classpath with runtime af-android-sdk 6.18.3 (6.2.3 obfuscated DeepLinkResult.Error/Status under AGP 9)'
+      }
     } else if (config.name == 'runtimeOnly') {
       subproject.dependencies.constraints.add(config.name, 'org.jetbrains:annotations:23.0.0') {
         because 'Align org.jetbrains:annotations on runtime classpaths with compile classpaths (kotlinx-coroutines-core-jvm 1.10.2) for Gradle 9.3 consistent resolution'
@@ -44,7 +47,7 @@ subprojects { subproject ->
       subproject.dependencies.constraints.add(config.name, 'org.json:json:20260814') {
         because 'Resolve vulnerable org.json:json 20250517 pulled by expo-manifests and expo-modules-core unit tests (GHSA-ghc9-756g-vrcv)'
       }
-    } else if (config.name.startsWith('_internal-unified-test-platform-')) {
+    } else if (config.name.startsWith('_internal-unified-test-platform-') || config.name.startsWith('unified-test-platform-')) {
       subproject.dependencies.constraints.add(config.name, 'com.google.protobuf:protobuf-java:3.25.5') {
         because 'Resolve vulnerable protobuf-java 3.24.4 pulled by Android Unified Test Platform 31.12.0 (CVE-2024-7254)'
       }
