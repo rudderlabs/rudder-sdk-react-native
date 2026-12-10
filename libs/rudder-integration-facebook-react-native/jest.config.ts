@@ -2,7 +2,7 @@ const libName = 'rudder-integration-facebook-react-native';
 
 module.exports = {
   displayName: libName,
-  preset: 'react-native',
+  preset: '@react-native/jest-preset',
   resolver: '@nx/jest/plugins/resolver',
   moduleFileExtensions: ['ts', 'js', 'html', 'tsx', 'jsx'],
   setupFilesAfterEnv: ['<rootDir>/test-setup.ts'],

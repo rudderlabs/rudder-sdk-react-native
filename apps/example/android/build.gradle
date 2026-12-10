@@ -45,7 +45,10 @@ subprojects { subproject ->
             subproject.dependencies.constraints.add(config.name, 'com.google.android.gms:play-services-appset:16.1.0') {
                 because 'Resolve vulnerable play-services-basement 17.6.0 pulled by Singular SDK via play-services-appset 16.0.0 (CVE-2022-2390)'
             }
-        } else if (config.name.startsWith('_internal-unified-test-platform-')) {
+            subproject.dependencies.constraints.add(config.name, 'com.appsflyer:af-android-sdk:6.18.3') {
+                because 'Align compile classpath with runtime af-android-sdk 6.18.3 (6.2.3 obfuscated DeepLinkResult.Error/Status under AGP 9)'
+            }
+        } else if (config.name.startsWith('_internal-unified-test-platform-') || config.name.startsWith('unified-test-platform-')) {
             subproject.dependencies.constraints.add(config.name, 'com.google.protobuf:protobuf-java:3.25.5') {
                 because 'Resolve vulnerable protobuf-java 3.24.4 pulled by Android Unified Test Platform 31.12.0 (CVE-2024-7254)'
             }
