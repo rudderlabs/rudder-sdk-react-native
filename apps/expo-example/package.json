@@ -3,34 +3,7 @@
   "version": "1.0.0",
   "main": "index.js",
   "overrides": {
-    "@expo/metro": "55.1.2",
-    "brace-expansion@<2.0.0": "1.1.22",
-    "brace-expansion@>=4.0.0 <6.0.0": "5.0.13",
-    "glob@>=13.0.0 <15.0.0": "14.0.7",
-    "js-yaml@<4.0.0": "3.15.2",
-    "js-yaml@>=4.0.0 <5.0.0": "4.3.2",
-    "metro": "0.83.8",
-    "metro-babel-transformer": "0.83.8",
-    "metro-cache": "0.83.8",
-    "metro-cache-key": "0.83.8",
-    "metro-config": "0.83.8",
-    "metro-core": "0.83.8",
-    "metro-file-map": "0.83.8",
-    "metro-minify-terser": "0.83.8",
-    "metro-resolver": "0.83.8",
-    "metro-runtime": "0.83.8",
-    "metro-source-map": "0.83.8",
-    "metro-symbolicate": "0.83.8",
-    "metro-transform-plugins": "0.83.8",
-    "metro-transform-worker": "0.83.8",
-    "minimatch@>=10.0.0 <12.0.0": "11.0.10",
-    "ob1": "0.83.8",
-    "postcss": "8.5.23",
-    "shell-quote": "1.12.0",
-    "uuid": "11.1.1",
-    "ws@>=7.0.0 <8.0.0": "7.5.14",
-    "ws@>=8.0.0 <9.0.0": "8.23.1",
-    "zod": "4.6.7"
+    "minimatch@>=7.0.0 <12.0.0": "11.0.10"
   },
   "scripts": {
     "start": "expo start --dev-client",
@@ -50,15 +23,15 @@
     "@rudderstack/rudder-integration-singular-react-native": "1.5.0",
     "@rudderstack/rudder-plugin-db-encryption-react-native": "1.6.3",
     "@rudderstack/rudder-sdk-react-native": "3.3.1",
-    "expo": "55.0.24",
-    "expo-status-bar": "55.0.6",
-    "react": "19.2.0",
-    "react-native": "0.83.6"
+    "expo": "58.1.1",
+    "expo-status-bar": "58.0.5",
+    "react": "19.3.0",
+    "react-native": "0.88.1"
   },
   "devDependencies": {
     "@babel/core": "7.29.6",
-    "babel-preset-expo": "55.0.21",
-    "expo-dev-client": "55.0.34",
+    "babel-preset-expo": "58.0.28",
+    "expo-dev-client": "58.0.22",
     "react-native-dotenv": "3.4.11"
   },
   "private": true
