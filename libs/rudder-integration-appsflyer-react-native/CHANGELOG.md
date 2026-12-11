@@ -2,6 +2,13 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [1.10.1](https://github.com/rudderlabs/rudder-sdk-react-native/compare/rudder-integration-appsflyer-react-native@1.10.0...rudder-integration-appsflyer-react-native@1.10.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* **rudder-integration-appsflyer-react-native:** align af-android-sdk compile range for agp 9 ([#817](https://github.com/rudderlabs/rudder-sdk-react-native/issues/817)) ([5bcc658](https://github.com/rudderlabs/rudder-sdk-react-native/commit/5bcc658289d1ef706de8307f69ebdf9c66fde443))
+
 ## [1.10.0](https://github.com/rudderlabs/rudder-sdk-react-native/compare/rudder-integration-appsflyer-react-native@1.9.1...rudder-integration-appsflyer-react-native@1.10.0) (2026-12-01)
 
 

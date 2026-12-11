@@ -1,10 +1,10 @@
 {
-  ".": "2.48.0",
+  ".": "2.49.0",
   "libs/sdk": "3.3.1",
   "libs/plugins/rudder-plugin-db-encryption-react-native": "1.6.3",
   "libs/rudder-integration-amplitude-react-native": "1.5.0",
   "libs/rudder-integration-appcenter-react-native": "1.5.0",
-  "libs/rudder-integration-appsflyer-react-native": "1.10.0",
+  "libs/rudder-integration-appsflyer-react-native": "1.10.1",
   "libs/rudder-integration-braze-react-native": "2.7.0",
   "libs/rudder-integration-clevertap-react-native": "2.0.1",
   "libs/rudder-integration-facebook-react-native": "1.4.0",
