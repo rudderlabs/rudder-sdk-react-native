@@ -34,6 +34,6 @@ dependencies {
     implementation 'com.rudderstack.android.integration:appsflyer:[2.2.0,)'
 
     // appsflyer dependencies
-    implementation 'com.appsflyer:af-android-sdk:6.2.3'
+    implementation 'com.appsflyer:af-android-sdk:[6.17.5, 7.0)'
     implementation 'com.android.installreferrer:installreferrer:2.2'
 }
