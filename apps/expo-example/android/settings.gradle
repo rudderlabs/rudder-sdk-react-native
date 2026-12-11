@@ -38,11 +38,27 @@ expoAutolinking.useExpoVersionCatalog()
 include ':app'
 includeBuild(expoAutolinking.reactNativeGradlePlugin)
 
+def buildToolingConstraints = [
+  ['commons-io:commons-io:2.16.1', 'Resolve vulnerable commons-io 2.13.0 pulled by AGP 8.7.2 in published RudderStack subproject buildscripts (CVE-2024-47554)'],
+  ['org.bouncycastle:bcprov-jdk18on:1.87', 'Resolve vulnerable bcprov-jdk18on 1.79 pulled by AGP 9 and published subproject buildscripts'],
+  ['org.bouncycastle:bcpkix-jdk18on:1.87', 'Resolve vulnerable bcpkix-jdk18on 1.79 pulled by AGP 9 and published subproject buildscripts'],
+  ['org.bouncycastle:bcpg-jdk18on:1.87', 'Resolve vulnerable bcpg-jdk18on pulled by AGP 9 and published subproject buildscripts'],
+  ['org.bitbucket.b_c:jose4j:0.9.6', 'Resolve vulnerable jose4j 0.9.5 pulled by AGP 9 and published subproject buildscripts'],
+  ['org.jdom:jdom2:2.0.6.1', 'Resolve vulnerable jdom2 2.0.6 pulled by AGP 9 and published subproject buildscripts'],
+  ['com.google.guava:guava:33.7.2-jre', 'Resolve vulnerable guava 33.3.1-jre pulled by AGP 9 and published subproject buildscripts'],
+  ['org.apache.commons:commons-lang3:3.18.0', 'Resolve vulnerable commons-lang3 3.16.0 pulled by AGP 9 lint-gradle tooling'],
+  ['org.apache.httpcomponents:httpclient:4.5.14', 'Resolve vulnerable httpclient 4.5.6 pulled by AGP 9 and published subproject buildscripts'],
+  ['com.google.code.gson:gson:2.13.2', 'Resolve vulnerable gson pulled by AGP 9 and published subproject buildscripts'],
+  ['io.opentelemetry:opentelemetry-api:1.67.0', 'Resolve vulnerable opentelemetry-api pulled by Kotlin Gradle build tooling'],
+]
+
 gradle.beforeProject { project ->
   project.buildscript.configurations.configureEach { config ->
     if (config.name == 'classpath') {
-      project.buildscript.dependencies.constraints.add(config.name, 'commons-io:commons-io:2.16.1') {
-        because 'Resolve vulnerable commons-io 2.13.0 pulled by AGP 8.7.2 in published RudderStack subproject buildscripts (CVE-2024-47554)'
+      buildToolingConstraints.each { notation, reason ->
+        project.buildscript.dependencies.constraints.add(config.name, notation) {
+          because reason
+        }
       }
     }
   }

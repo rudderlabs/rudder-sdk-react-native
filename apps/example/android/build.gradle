@@ -48,12 +48,25 @@ subprojects { subproject ->
             subproject.dependencies.constraints.add(config.name, 'com.appsflyer:af-android-sdk:6.18.3') {
                 because 'Align compile classpath with runtime af-android-sdk 6.18.3 (6.2.3 obfuscated DeepLinkResult.Error/Status under AGP 9)'
             }
-        } else if (config.name.startsWith('_internal-unified-test-platform-') || config.name.startsWith('unified-test-platform-')) {
-            subproject.dependencies.constraints.add(config.name, 'com.google.protobuf:protobuf-java:3.25.5') {
-                because 'Resolve vulnerable protobuf-java 3.24.4 pulled by Android Unified Test Platform 31.12.0 (CVE-2024-7254)'
+            subproject.dependencies.constraints.add(config.name, 'com.google.code.gson:gson:2.13.2') {
+                because 'Resolve vulnerable gson 2.8.6 in example Android subprojects (CVE-2022-25647)'
             }
-            subproject.dependencies.constraints.add(config.name, 'com.google.protobuf:protobuf-kotlin:3.25.5') {
-                because 'Resolve vulnerable protobuf-kotlin 3.24.4 pulled by Android Unified Test Platform 31.12.0 (CVE-2024-7254)'
+        } else if (config.name == 'androidLintTool' || config.name.startsWith('_internal-unified-test-platform-') || config.name.startsWith('unified-test-platform-')) {
+            [
+                ['com.google.protobuf:protobuf-java:3.25.5', 'Resolve vulnerable protobuf-java 3.24.4 pulled by Android Unified Test Platform 31.12.0 (CVE-2024-7254)'],
+                ['com.google.protobuf:protobuf-kotlin:3.25.5', 'Resolve vulnerable protobuf-kotlin 3.24.4 pulled by Android Unified Test Platform 31.12.0 (CVE-2024-7254)'],
+                ['org.bouncycastle:bcprov-jdk18on:1.87', 'Resolve vulnerable bcprov-jdk18on 1.79 pulled by AGP lint and UTP tooling'],
+                ['org.bouncycastle:bcpkix-jdk18on:1.87', 'Resolve vulnerable bcpkix-jdk18on 1.79 pulled by AGP lint and UTP tooling'],
+                ['org.bouncycastle:bcpg-jdk18on:1.87', 'Resolve vulnerable bcpg-jdk18on pulled by AGP lint and UTP tooling'],
+                ['org.bitbucket.b_c:jose4j:0.9.6', 'Resolve vulnerable jose4j 0.9.5 pulled by AGP lint tooling'],
+                ['org.jdom:jdom2:2.0.6.1', 'Resolve vulnerable jdom2 2.0.6 pulled by AGP lint tooling'],
+                ['com.google.guava:guava:33.7.2-jre', 'Resolve vulnerable guava 32.0.1-jre / 33.3.1-jre pulled by AGP lint and UTP tooling'],
+                ['org.apache.commons:commons-lang3:3.18.0', 'Resolve vulnerable commons-lang3 3.16.0 pulled by AGP lint and UTP tooling'],
+                ['org.apache.httpcomponents:httpclient:4.5.14', 'Resolve vulnerable httpclient 4.5.6 pulled by AGP lint and UTP tooling'],
+                ['com.google.code.gson:gson:2.13.2', 'Resolve vulnerable gson pulled by AGP lint and UTP tooling'],
+                ['io.opentelemetry:opentelemetry-api:1.67.0', 'Resolve vulnerable opentelemetry-api pulled by AGP / Kotlin tooling'],
+            ].each { notation, reason ->
+                subproject.dependencies.constraints.add(config.name, notation) { because reason }
             }
             subproject.dependencies.add(config.name, subproject.dependencies.platform('io.netty:netty-bom:4.1.137.Final'))
         }
