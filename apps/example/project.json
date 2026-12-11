@@ -12,10 +12,11 @@
       }
     },
     "start": {
-      "executor": "@nx/react-native:start",
+      "executor": "nx:run-commands",
       "dependsOn": ["ensure-symlink", "sync-deps"],
       "options": {
-        "port": 8081
+        "cwd": "apps/example",
+        "command": "../../node_modules/.bin/react-native start --port 8081"
       }
     },
     "serve": {
@@ -25,9 +26,12 @@
       }
     },
     "run-ios": {
-      "executor": "@nx/react-native:run-ios",
+      "executor": "nx:run-commands",
       "dependsOn": ["ensure-symlink", "sync-deps", "pod-install"],
-      "options": {}
+      "options": {
+        "cwd": "apps/example",
+        "command": "../../node_modules/.bin/react-native run-ios --no-packager"
+      }
     },
     "build-ios": {
       "executor": "nx:run-commands",
@@ -46,41 +50,53 @@
       }
     },
     "bundle-ios": {
-      "executor": "@nx/react-native:bundle",
+      "executor": "nx:run-commands",
       "dependsOn": ["ensure-symlink"],
-      "outputs": ["{options.bundleOutput}"],
+      "outputs": ["{workspaceRoot}/dist/apps/example/ios/main.jsbundle"],
       "options": {
-        "entryFile": "src/main.tsx",
-        "platform": "ios",
-        "bundleOutput": "dist/apps/example/ios/main.jsbundle"
+        "cwd": "apps/example",
+        "commands": [
+          "mkdir -p ../../dist/apps/example/ios",
+          "../../node_modules/.bin/react-native bundle --entry-file src/main.tsx --platform ios --bundle-output ../../dist/apps/example/ios/main.jsbundle"
+        ],
+        "parallel": false
       }
     },
     "run-android": {
-      "executor": "@nx/react-native:run-android",
+      "executor": "nx:run-commands",
       "dependsOn": ["ensure-symlink", "sync-deps"],
-      "options": {}
+      "options": {
+        "cwd": "apps/example",
+        "command": "../../node_modules/.bin/react-native run-android --no-packager"
+      }
     },
     "build-android": {
-      "executor": "@nx/react-native:build-android",
+      "executor": "nx:run-commands",
       "outputs": [
         "{projectRoot}/android/app/build/outputs/bundle",
         "{projectRoot}/android/app/build/outputs/apk"
       ],
       "dependsOn": ["ensure-symlink", "sync-deps"],
-      "options": {}
+      "options": {
+        "cwd": "apps/example",
+        "command": "../../node_modules/.bin/react-native build-android"
+      }
     },
     "pod-install": {
       "executor": "@nx/react-native:pod-install",
       "options": {}
     },
     "bundle-android": {
-      "executor": "@nx/react-native:bundle",
+      "executor": "nx:run-commands",
       "dependsOn": ["ensure-symlink"],
-      "outputs": ["{options.bundleOutput}"],
+      "outputs": ["{workspaceRoot}/dist/apps/example/android/main.jsbundle"],
       "options": {
-        "entryFile": "src/main.tsx",
-        "platform": "android",
-        "bundleOutput": "dist/apps/example/android/main.jsbundle"
+        "cwd": "apps/example",
+        "commands": [
+          "mkdir -p ../../dist/apps/example/android",
+          "../../node_modules/.bin/react-native bundle --entry-file src/main.tsx --platform android --bundle-output ../../dist/apps/example/android/main.jsbundle"
+        ],
+        "parallel": false
       }
     },
     "sync-deps": {

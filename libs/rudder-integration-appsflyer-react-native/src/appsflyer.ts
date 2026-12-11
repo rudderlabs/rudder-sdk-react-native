@@ -80,16 +80,19 @@ function setOptions(options: any) {
 }
 
 function onInstallConversionData(callback: (data: any) => void) {
-  const listener = appsFlyerEventEmitter.addListener('onInstallConversionDataLoaded', (_data) => {
-    if (callback && typeof callback === typeof Function) {
-      try {
-        const data = JSON.parse(_data);
-        callback(data);
-      } catch (_error) {
-        callback('Invalid data structure');
+  const listener = appsFlyerEventEmitter.addListener(
+    'onInstallConversionDataLoaded',
+    (_data: unknown) => {
+      if (callback && typeof callback === typeof Function) {
+        try {
+          const data = JSON.parse(_data as string);
+          callback(data);
+        } catch (_error) {
+          callback('Invalid data structure');
+        }
       }
-    }
-  });
+    },
+  );
 
   // unregister listener (suppose should be called from componentWillUnmount() )
   return function remove() {
@@ -98,16 +101,19 @@ function onInstallConversionData(callback: (data: any) => void) {
 }
 
 function onInstallConversionFailure(callback: (data: any) => void) {
-  const listener = appsFlyerEventEmitter.addListener('onInstallConversionFailure', (_data) => {
-    if (callback && typeof callback === typeof Function) {
-      try {
-        const data = JSON.parse(_data);
-        callback(data);
-      } catch (_error) {
-        callback('Invalid data structure');
+  const listener = appsFlyerEventEmitter.addListener(
+    'onInstallConversionFailure',
+    (_data: unknown) => {
+      if (callback && typeof callback === typeof Function) {
+        try {
+          const data = JSON.parse(_data as string);
+          callback(data);
+        } catch (_error) {
+          callback('Invalid data structure');
+        }
       }
-    }
-  });
+    },
+  );
 
   // unregister listener (suppose should be called from componentWillUnmount() )
   return function remove() {
@@ -116,10 +122,10 @@ function onInstallConversionFailure(callback: (data: any) => void) {
 }
 
 function onAppOpenAttribution(callback: (data: any) => void) {
-  const listener = appsFlyerEventEmitter.addListener('onAppOpenAttribution', (_data) => {
+  const listener = appsFlyerEventEmitter.addListener('onAppOpenAttribution', (_data: unknown) => {
     if (callback && typeof callback === typeof Function) {
       try {
-        const data = JSON.parse(_data);
+        const data = JSON.parse(_data as string);
         callback(data);
       } catch (_error) {
         callback('Invalid data structure');
@@ -134,10 +140,10 @@ function onAppOpenAttribution(callback: (data: any) => void) {
 }
 
 function onAttributionFailure(callback: (data: any) => void) {
-  const listener = appsFlyerEventEmitter.addListener('onAttributionFailure', (_data) => {
+  const listener = appsFlyerEventEmitter.addListener('onAttributionFailure', (_data: unknown) => {
     if (callback && typeof callback === typeof Function) {
       try {
-        const data = JSON.parse(_data);
+        const data = JSON.parse(_data as string);
         callback(data);
       } catch (_error) {
         callback(new Error('Invalid data structure: ' + _data));
@@ -152,10 +158,10 @@ function onAttributionFailure(callback: (data: any) => void) {
 }
 
 function onDeepLink(callback: (data: any) => void) {
-  const listener = appsFlyerEventEmitter.addListener('onDeepLinking', (_data) => {
+  const listener = appsFlyerEventEmitter.addListener('onDeepLinking', (_data: unknown) => {
     if (callback && typeof callback === typeof Function) {
       try {
-        const data = JSON.parse(_data);
+        const data = JSON.parse(_data as string);
         callback(data);
       } catch (_error) {
         callback(new Error('Invalid data structure: ' + _data));
