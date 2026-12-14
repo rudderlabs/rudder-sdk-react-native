@@ -42,4 +42,10 @@ export default [
       '@typescript-eslint/no-require-imports': 'error',
     },
   },
+  {
+    files: ['**/jest.config.ts'],
+    rules: {
+      '@typescript-eslint/no-require-imports': 'off',
+    },
+  },
 ];
