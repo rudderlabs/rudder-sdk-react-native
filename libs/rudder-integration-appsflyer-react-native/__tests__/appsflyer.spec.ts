@@ -33,7 +33,7 @@ describe('appsflyer integration package', () => {
 
     let mod: typeof import('../src/index');
     jest.isolateModules(() => {
-      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
       mod = require('../src/index');
     });
 
@@ -56,6 +56,7 @@ describe('appsflyer integration package', () => {
 
     expect(() => {
       jest.isolateModules(() => {
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
         require('../src/index');
       });
     }).toThrow('Unable to import Rudder-Appsflyer native module');

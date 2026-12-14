@@ -20,7 +20,7 @@ describe('db encryption plugin package', () => {
       addDBEncryptionPlugin: (key: string, enable: boolean) => Promise<void>;
     };
     jest.isolateModules(() => {
-      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
       DBEncryption = require('../src/index').default;
     });
 
@@ -44,6 +44,7 @@ describe('db encryption plugin package', () => {
 
     expect(() => {
       jest.isolateModules(() => {
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
         require('../src/index');
       });
     }).toThrow('Unable to import Rudder DBEncryption plugin');
