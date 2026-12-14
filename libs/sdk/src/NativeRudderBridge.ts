@@ -22,7 +22,7 @@ export interface Configuration {
   trackDeepLinks?: boolean;
   enableGzip?: boolean;
   dbEncryption?: unknown;
-  // eslint-disable-next-line @typescript-eslint/ban-types
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
   withFactories?: Array<Record<string, unknown> | Function>;
 }
 

@@ -39,7 +39,6 @@
     "lint:fix": "nx lint --configuration=fix",
     "pre-commit": "npx lint-staged",
     "commit-msg": "commitlint --edit",
-    "commit": "git-cz",
     "bump-version:monorepo": "npm version minor --git-tag-version false",
     "release": "nx affected --base=origin/master --target=version --parallel=1 --skipCommitTypes=docs,ci,chore",
     "release:github": "nx affected --target=github --parallel=1 --exclude=example --skipCommitTypes=docs,ci,chore",
@@ -75,7 +74,7 @@
     "@babel/preset-react": "7.28.5",
     "@commitlint/cli": "17.5.1",
     "@commitlint/config-conventional": "17.4.4",
-    "@digitalroute/cz-conventional-changelog-for-jira": "8.0.1",
+    "@eslint/js": "9.39.5",
     "@jscutlery/semver": "7.1.0",
     "@nx/cypress": "22.7.12",
     "@nx/devkit": "22.7.12",
@@ -105,31 +104,28 @@
     "@testing-library/jest-native": "5.4.3",
     "@testing-library/react-native": "13.3.3",
     "@types/async-lock": "1.4.2",
-    "@types/jest": "29.5.14",
+    "@types/jest": "30.0.0",
     "@types/node": "24.13.3",
     "@types/react": "19.2.7",
     "@types/react-test-renderer": "19.1.0",
-    "@typescript-eslint/eslint-plugin": "7.9.0",
-    "@typescript-eslint/parser": "7.9.0",
-    "babel-jest": "29.5.0",
-    "commitizen": "4.3.1",
+    "@typescript-eslint/eslint-plugin": "8.75.0",
+    "@typescript-eslint/parser": "8.75.0",
+    "babel-jest": "30.5.2",
     "commitlint": "17.5.1",
     "conventional-changelog-cli": "5.0.0",
     "conventional-github-releaser": "3.1.5",
     "cypress": "15.21.0",
-    "eslint": "8.57.1",
+    "eslint": "9.39.5",
     "eslint-config-prettier": "10.1.8",
-    "eslint-plugin-cypress": "2.15.2",
     "eslint-plugin-import": "2.32.0",
     "eslint-plugin-jsx-a11y": "6.10.2",
-    "eslint-plugin-playwright": "0.15.3",
     "eslint-plugin-react": "7.37.5",
-    "eslint-plugin-react-hooks": "4.6.0",
+    "eslint-plugin-react-hooks": "5.2.0",
     "glob": "14.0.6",
     "husky": "9.1.7",
-    "jest": "29.7.0",
-    "jest-circus": "29.5.0",
-    "jest-environment-jsdom": "29.7.0",
+    "jest": "30.5.2",
+    "jest-circus": "30.5.2",
+    "jest-environment-jsdom": "30.5.2",
     "jest-react-native": "18.0.0",
     "jest-sonar": "0.2.16",
     "lcov-result-merger": "4.1.0",
@@ -141,9 +137,10 @@
     "react-native-config": "1.6.1",
     "react-native-dotenv": "3.4.11",
     "react-test-renderer": "19.3.0",
-    "ts-jest": "29.4.6",
+    "ts-jest": "29.4.15",
     "ts-node": "10.9.2",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.75.0"
   },
   "overrides": {
     "trim-newlines": "3.0.1",
@@ -154,8 +151,9 @@
     "koa": "3.1.2",
     "tmp": "0.2.7",
     "@conventional-changelog/git-client": "2.5.1",
+    "@rollup/plugin-commonjs": "29.1.0",
     "minimatch@>=7.0.0 <12.0.0": "11.0.10",
-    "glob@14": "$glob",
+    "glob@>=13.0.0 <15.0.0": "$glob",
     "@jest/reporters@30": {
       "glob": "$glob"
     },
@@ -165,9 +163,7 @@
     "jest-runtime@30": {
       "glob": "$glob"
     },
-    "test-exclude": {
-      "minimatch": "^3.1.2"
-    },
+    "test-exclude": "8.0.0",
     "lodash": "4.18.1",
     "vite": "7.3.7",
     "esbuild": "0.25.0",
@@ -216,31 +212,5 @@
   "lint-staged": {
     "*.{js,ts,tsx}": "eslint --cache --fix",
     "*.{json,js,md,ts,tsx}": "prettier --write"
-  },
-  "config": {
-    "commitizen": {
-      "path": "./node_modules/@digitalroute/cz-conventional-changelog-for-jira",
-      "jiraMode": false,
-      "jiraOptional": true,
-      "skipScope": false,
-      "scopes": [
-        "rudder-integration-amplitude-react-native",
-        "rudder-integration-appcenter-react-native",
-        "rudder-integration-appsflyer-react-native",
-        "rudder-integration-braze-react-native",
-        "rudder-integration-clevertap-react-native",
-        "rudder-integration-facebook-react-native",
-        "rudder-integration-firebase-react-native",
-        "rudder-integration-moengage-react-native",
-        "rudder-integration-singular-react-native",
-        "rudder-integration-sprig-react-native",
-        "rudder-sdk-react-native",
-        "rudder-sdk-react-native-monorepo",
-        "example"
-      ],
-      "maxHeaderWidth": 120,
-      "defaultScope": "@rudderstack/rudder-sdk-react-native-monorepo",
-      "defaultType": "feat"
-    }
   }
 }
