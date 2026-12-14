@@ -26,7 +26,7 @@ const customConfig = {
     nodeModulesPaths: [path.join(workspaceRoot, 'node_modules')],
     unstable_enableSymlinks: true,
     resolveRequest(context, moduleName, platform) {
-      if (Object.prototype.hasOwnProperty.call(workspaceAliases, moduleName)) {
+      if (Object.hasOwn(workspaceAliases, moduleName)) {
         return {
           filePath: workspaceAliases[moduleName],
           type: 'sourceFile',

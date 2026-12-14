@@ -85,7 +85,8 @@
     "pod-install": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "node tools/scripts/pod-install.js"
+        "cwd": "apps/example/ios",
+        "command": "if [ \"$(uname -s)\" = \"Darwin\" ]; then pod install; else echo 'Skipping pod install: CocoaPods is only supported on macOS.'; fi"
       }
     },
     "bundle-android": {
