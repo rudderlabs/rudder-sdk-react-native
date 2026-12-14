@@ -22,7 +22,7 @@ describe('appcenter integration package', () => {
       disableAnalytics: () => Promise<void>;
     };
     jest.isolateModules(() => {
-      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
       mod = require('../src/index');
     });
 
@@ -72,6 +72,7 @@ describe('appcenter integration package', () => {
 
     expect(() => {
       jest.isolateModules(() => {
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
         require('../src/index');
       });
     }).toThrow('Unable to import Rudder-Appcenter native module');

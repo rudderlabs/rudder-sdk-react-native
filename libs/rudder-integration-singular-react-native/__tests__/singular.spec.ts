@@ -4,6 +4,6 @@ describeSimpleIntegration({
   packageLabel: 'singular',
   nativeModuleName: 'RudderIntegrationSingularReactNative',
   missingModuleError: 'Unable to import Rudder-Singular native module',
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
   loadEntry: () => require('../src/index').default,
 });
