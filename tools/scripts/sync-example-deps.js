@@ -15,7 +15,7 @@ const exampleDevDeps = examplePkg.devDependencies || {};
 const added = [];
 
 for (const [dep, version] of Object.entries(rootPkg.dependencies || {})) {
-  if (typeof version === 'string' && version.startsWith('file:libs/')) {
+  if (typeof version === 'string' && /^file:(\.\/)?libs\//.test(version)) {
     if (!exampleDeps[dep] && !exampleDevDeps[dep]) {
       exampleDeps[dep] = '*';
       added.push(dep);
