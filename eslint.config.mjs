@@ -35,4 +35,11 @@ export default [
       '@typescript-eslint/ban-ts-comment': 'off',
     },
   },
+  {
+    files: ['**/*.ts', '**/*.tsx'],
+    rules: {
+      'no-redeclare': 'off',
+      '@typescript-eslint/no-require-imports': 'error',
+    },
+  },
 ];
