@@ -1,8 +1,16 @@
-const { withNxMetro } = require('@nx/react-native');
+const path = require('node:path');
 const { getDefaultConfig, mergeConfig } = require('@react-native/metro-config');
+const tsconfigBase = require('../../tsconfig.base.json');
 
+const workspaceRoot = path.resolve(__dirname, '../..');
 const defaultConfig = getDefaultConfig(__dirname);
 const { assetExts, sourceExts } = defaultConfig.resolver;
+
+const workspaceAliases = Object.fromEntries(
+  Object.entries(tsconfigBase.compilerOptions?.paths || {})
+    .filter(([, targets]) => Array.isArray(targets) && targets.length > 0)
+    .map(([pkg, targets]) => [pkg, path.resolve(workspaceRoot, targets[0])]),
+);
 
 /**
  * Metro configuration
@@ -11,18 +19,22 @@ const { assetExts, sourceExts } = defaultConfig.resolver;
  * @type {import('metro-config').MetroConfig}
  */
 const customConfig = {
+  watchFolders: [path.join(workspaceRoot, 'libs'), path.join(workspaceRoot, 'node_modules')],
   resolver: {
     assetExts: assetExts.filter((ext) => ext !== 'svg'),
     sourceExts: [...sourceExts, 'cjs', 'mjs', 'svg'],
+    nodeModulesPaths: [path.join(workspaceRoot, 'node_modules')],
+    unstable_enableSymlinks: true,
+    resolveRequest(context, moduleName, platform) {
+      if (Object.prototype.hasOwnProperty.call(workspaceAliases, moduleName)) {
+        return {
+          filePath: workspaceAliases[moduleName],
+          type: 'sourceFile',
+        };
+      }
+      return context.resolveRequest(context, moduleName, platform);
+    },
   },
 };
 
-module.exports = withNxMetro(mergeConfig(defaultConfig, customConfig), {
-  // Change this to true to see debugging info.
-  // Useful if you have issues resolving modules
-  debug: false,
-  // all the file extensions used for imports other than 'ts', 'tsx', 'js', 'jsx', 'json'
-  extensions: [],
-  // Specify folders to watch, in addition to Nx defaults (workspace libraries and node_modules)
-  watchFolders: [],
-});
+module.exports = mergeConfig(defaultConfig, customConfig);

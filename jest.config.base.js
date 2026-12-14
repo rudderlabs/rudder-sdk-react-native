@@ -1,3 +1,7 @@
+const path = require('node:path');
+
+const assetMockPath = path.resolve(__dirname, 'tools/test/asset-mock.js');
+
 function createReactNativeJestConfig(
   libName,
   {
@@ -19,8 +23,8 @@ function createReactNativeJestConfig(
     moduleFileExtensions: ['ts', 'js', 'html', 'tsx', 'jsx'],
     setupFilesAfterEnv,
     moduleNameMapper: {
-      '.svg': '@nx/react-native/plugins/jest/svg-mock',
-      '.png': '@nx/react-native/plugins/jest/svg-mock',
+      '.svg': assetMockPath,
+      '.png': assetMockPath,
     },
     collectCoverageFrom: ['src/**/*.{ts,tsx}', '!**/*.test.{ts,tsx}', '!**/test/*.{ts,tsx}'],
     coverageReporters: ['json', 'text', ['lcov', { projectRoot: process.cwd() }], 'clover'],
