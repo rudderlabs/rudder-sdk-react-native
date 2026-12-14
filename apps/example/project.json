@@ -83,8 +83,11 @@
       }
     },
     "pod-install": {
-      "executor": "@nx/react-native:pod-install",
-      "options": {}
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/example/ios",
+        "command": "if [ \"$(uname -s)\" = \"Darwin\" ]; then pod install; else echo 'Skipping pod install: CocoaPods is only supported on macOS.'; fi"
+      }
     },
     "bundle-android": {
       "executor": "nx:run-commands",
@@ -100,12 +103,16 @@
       }
     },
     "sync-deps": {
-      "executor": "@nx/react-native:sync-deps",
-      "options": {}
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node tools/scripts/sync-example-deps.js"
+      }
     },
     "ensure-symlink": {
-      "executor": "@nx/react-native:ensure-symlink",
-      "options": {}
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node tools/scripts/ensure-example-symlink.js"
+      }
     },
     "lint": {
       "executor": "@nx/eslint:lint",
