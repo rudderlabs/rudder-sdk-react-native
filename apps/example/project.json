@@ -85,8 +85,7 @@
     "pod-install": {
       "executor": "nx:run-commands",
       "options": {
-        "cwd": "apps/example/ios",
-        "command": "bundle exec pod install"
+        "command": "node tools/scripts/pod-install.js"
       }
     },
     "bundle-android": {
