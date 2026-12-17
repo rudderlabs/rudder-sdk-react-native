@@ -131,6 +131,7 @@ describe('public SDK calls at the native bridge boundary', () => {
       calls.push('fast');
     };
     const addDBEncryptionPlugin = jest.fn(async () => {
+      calls.push('encryption-start');
       await new Promise<void>((resolve) => setImmediate(resolve));
       calls.push('encryption');
     });
@@ -144,7 +145,7 @@ describe('public SDK calls at the native bridge boundary', () => {
       dbEncryption: { key: 'test-key', enable: true, addDBEncryptionPlugin },
     });
 
-    expect(calls).toEqual(['fast', 'slow', 'encryption', 'setup']);
+    expect(calls).toEqual(['fast', 'slow', 'encryption-start', 'encryption', 'setup']);
     expect(addDBEncryptionPlugin.mock.calls).toEqual([['test-key', true]]);
     const [config] = mockedBridge.setup.mock.calls[0];
     expect(config).not.toHaveProperty('withFactories');
