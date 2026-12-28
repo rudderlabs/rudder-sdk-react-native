@@ -137,6 +137,7 @@
     "react-native-config": "1.6.1",
     "react-native-dotenv": "3.4.11",
     "react-test-renderer": "19.3.0",
+    "rollup": "4.71.1",
     "ts-jest": "29.4.15",
     "ts-node": "10.9.2",
     "typescript": "5.9.3",
