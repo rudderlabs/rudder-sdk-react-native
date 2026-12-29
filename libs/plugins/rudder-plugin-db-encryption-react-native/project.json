@@ -16,7 +16,6 @@
         "external": ["react/jsx-runtime", "react-native"],
         "rollupConfig": "@nx/react/plugins/bundle-rollup",
         "babelUpwardRootMode": true,
-        "useLegacyTypescriptPlugin": true,
         "assets": [
           {
             "glob": "README.md",
